@@ -26,6 +26,47 @@
              quantities = x$quantities, margins = x$margins, owner = x$owner)
 }
 
+test_that("tariff and quota paths preserve the requested maximum check across resumes", {
+    fits <- list(tariff = .trade_seq_fit(), quota = .trade_seq_quota_fit())
+    solver <- trade::calcPrices
+    checks <- logical()
+    # A missed check need not change prices. Record the flag at the solver
+    # boundary and still run the real price calculation.
+    local_mocked_bindings(calcPrices = function(object, ..., isMax = FALSE) {
+        checks <<- c(checks, isMax)
+        if (isMax && inherits(object, "QuotaLogit")) {
+            expect_warning(prices <- solver(object, ..., isMax = isMax),
+                           "curvature check unavailable for QuotaLogit")
+            return(prices)
+        }
+        solver(object, ..., isMax = isMax)
+    }, .package = "trade")
+
+    for (policy in names(fits)) {
+        fit <- fits[[policy]]
+        first <- if (policy == "tariff") c(rep(0, 5), .1) else c(rep(Inf, 5), .8)
+        second <- if (policy == "tariff") c(rep(0, 5), .2) else c(rep(Inf, 5), .6)
+        one <- do.call(counterfactual, stats::setNames(list(first), policy))
+        two <- do.call(add_step, c(list(one), stats::setNames(list(second), policy)))
+        checks <- logical()
+        direct <- simulate(fit, one, isMax = TRUE)
+        path <- simulate(fit, two, isMax = TRUE)
+        resumed <- simulate(path, one)
+        again <- simulate(resumed, one)
+        expect_identical(checks, rep(TRUE, 5))
+        expect_equal(result_at(path, 1)@pricePost, direct@pricePost, tolerance = 1e-8)
+        expect_equal(result_at(again, 4)@pricePost, direct@pricePost, tolerance = 1e-8)
+
+        checks <- logical()
+        ordinary <- simulate(fit, two)
+        continued <- simulate(ordinary, one)
+        expect_identical(checks, rep(FALSE, 3))
+        expect_equal(result_at(ordinary, 2)@pricePost, result_at(path, 2)@pricePost,
+                     tolerance = 1e-8)
+        expect_equal(result_at(continued, 3)@pricePost, direct@pricePost, tolerance = 1e-8)
+    }
+})
+
 test_that("sequential tariff -> tariff resolves to the same level as a direct one-shot tariff", {
     fit <- .trade_seq_fit()
     cf <- counterfactual(tariff = c(rep(0, 5), .1))
