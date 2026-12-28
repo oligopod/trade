@@ -454,30 +454,33 @@ specify <- function(demand, conduct = NULL, prices, parameters,
   }
 }
 
-## Solve every step of a multi-step Counterfactual in order. The previous
+## Solve the counterfactual steps in order. The previous
 ## step's raw result becomes the next step's starting state directly (see
 ## note above on why no slot promotion is applied) -- this is what keeps
 ## the exit mask and quality shock persistent without resetting tariff/
 ## quota mechanics that are defined relative to the immutable calibration
 ## baseline.
-.trade_simulate_steps <- function(fit, initial_model, steps) {
+.trade_simulate_steps <- function(fit, initial_model, steps, isMax = FALSE, arguments = list()) {
   state <- initial_model
   results <- vector("list", length(steps))
   for (i in seq_along(steps)) {
     step <- steps[[i]]
     changes <- step@changes
     if (!is.null(changes$quality)) state <- .apply_quality(state, changes$quality)
-    arguments <- list()
-    if (!is.null(changes$products)) arguments$productsPost <- changes$products
+    step_arguments <- arguments
+    if (!is.null(changes$products)) step_arguments$productsPost <- changes$products
     result <- .trade_simulate_step(
       fit, state,
       tariffPost = changes$tariff, quotaPost = changes$quota,
-      exit = changes$exit, arguments = arguments
+      exit = changes$exit, isMax = isMax, arguments = step_arguments
     )
     results[[i]] <- result
     state <- result
   }
-  results
+  # antitrust passes diagnostics back to simulate_steps() on each resume.
+  solved <- list(results = results)
+  if (!identical(isMax, FALSE)) solved$isMax <- isMax
+  solved
 }
 
 #' Simulate a policy counterfactual from a fitted trade model
@@ -502,7 +505,8 @@ specify <- function(demand, conduct = NULL, prices, parameters,
 #' @param quotaPost A post-policy quota vector for quota models.
 #' @param subset A logical vector selecting products in the post-policy market.
 #' @param priceStart Optional price starting values for the post-policy solve.
-#' @param isMax Passed to legacy price solvers where supported.
+#' @param isMax Request the local-maximum check where supported. The
+#'   initial setting applies to every step, including resumed steps.
 #' @param ... Additional model-specific solver or post-state arguments.
 #' @return For a one-step counterfactual, the existing trade S4 result
 #'   object, not a new result hierarchy. For a multi-step counterfactual, a
@@ -534,19 +538,21 @@ setMethod(
 #' `CounterfactualPath` resume method calls when the path was originally
 #' produced by simulating a `TradeFit`. Trade's tariff/quota mechanics never
 #' promote a `*Post` slot into `*Pre` and track no cumulative cost state
-#' (see [.trade_simulate_steps()]), so this method carries no extra
-#' resume state beyond `object`, `last_result`, and `steps`.
+#' (see [.trade_simulate_steps()]). Only the optional `isMax` solver
+#' setting needs to be carried across resumes.
 #'
 #' @param object A `TradeFit` returned by [calibrate()] or [specify()].
 #' @param last_result The legacy trade S4 result the path last landed on.
 #' @param steps The ordered `CounterfactualStep` objects to solve next.
-#' @param ... Unused; present for generic compatibility.
-#' @return A list with one element, `results`: a list of legacy trade S4
-#'   results, one per step, in order.
+#' @param ... Solver settings retained in the path diagnostics (`isMax`).
+#' @return A list containing `results`, the legacy trade S4 results in
+#'   step order, and `isMax` when requested.
 #' @rdname trade-architecture
 #' @export
 setMethod("simulate_steps", "TradeFit", function(object, last_result, steps, ...) {
-  list(results = .trade_simulate_steps(object, last_result, steps))
+  isMax <- list(...)[["isMax"]]
+  if (is.null(isMax)) isMax <- FALSE
+  .trade_simulate_steps(object, last_result, steps, isMax = isMax)
 })
 
 .simulate_trade_fit <- function(object, tariffPost = NULL, quotaPost = NULL, subset = NULL,
@@ -575,30 +581,18 @@ setMethod("simulate_steps", "TradeFit", function(object, last_result, steps, ...
            paste(unique(conflicts), collapse = ", "))
     }
 
-    if (length(cf@steps) > 1L) {
-      results <- .trade_simulate_steps(object, object@model, cf@steps)
-      return(new(
-        "CounterfactualPath",
-        initial = object@model,
-        steps = cf@steps,
-        results = results,
-        diagnostics = list(fit = object)
-      ))
+    solved <- .trade_simulate_steps(object, object@model, cf@steps,
+                                    isMax = isMax, arguments = arguments)
+    if (length(cf@steps) == 1L) {
+      return(.counterfactual_attach(solved$results[[1L]], object, cf))
     }
-
-    step <- cf@steps[[1L]]
-    changes <- step@changes
-    model <- object@model
-    if (!is.null(changes$quality)) model <- .apply_quality(model, changes$quality)
-    step_arguments <- arguments
-    if (!is.null(changes$products)) step_arguments$productsPost <- changes$products
-    result <- .trade_simulate_step(
-      object, model,
-      tariffPost = changes$tariff, quotaPost = changes$quota,
-      exit = changes$exit, priceStart = priceStart,
-      bargpowerPost = bargpowerPost, isMax = isMax, arguments = step_arguments
-    )
-    return(.counterfactual_attach(result, object, cf))
+    return(new(
+      "CounterfactualPath",
+      initial = object@model,
+      steps = cf@steps,
+      results = solved$results,
+      diagnostics = c(list(fit = object), solved[setdiff(names(solved), "results")])
+    ))
   }
 
   if (any(c("tariffPre", "quotaPre", "ownerPost", "mcDelta") %in% names(arguments))) {

@@ -65,7 +65,7 @@ specify(demand, conduct = NULL, prices, parameters,
   \item{bargpowerPost}{Optional post-policy bargaining-power vector for
     bargaining models.}
   \item{isMax}{Whether to request the legacy local-maximum check where
-    supported.}
+    supported. The initial setting applies to every step, including resumed steps.}
   \item{last_result}{The legacy trade S4 result the path last landed on.}
   \item{steps}{The ordered \code{CounterfactualStep} objects to solve next.}
   \item{counterfactual}{A \code{Counterfactual} to validate against the
@@ -85,8 +85,8 @@ specify(demand, conduct = NULL, prices, parameters,
   \code{calibrate} and \code{specify} return a \code{TradeFit}. \code{simulate}
   returns the existing trade S4 result class selected by the fitted model, or
   a \code{CounterfactualPath} for a multi-step \code{Counterfactual}.
-  \code{simulate_steps} returns a list with one element, \code{results}: a
-  list of legacy trade S4 results, one per step, in order.
+  \code{simulate_steps} returns a list containing \code{results}, the legacy
+  trade S4 results in step order, and \code{isMax} when requested.
   \code{validate_counterfactual} returns the validated counterfactual
   invisibly or raises an error for unsupported fields.
 }
