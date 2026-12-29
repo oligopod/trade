@@ -1,3 +1,8 @@
+# trade 0.9.1.9008
+
+- Include the rents from free quota licenses in producer surplus and policy
+  welfare, using solved margins from antitrust 1.0.1.9030.
+
 # trade 0.9.1.9007
 
 - Use `pre = TRUE` for the state immediately before a counterfactual step and

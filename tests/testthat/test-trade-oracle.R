@@ -72,11 +72,10 @@ test_that("master quota Logit oracle is stable", {
       .0175167564869581, .0214606851442789, .0309664375875976),
     tolerance = 1e-8
   )
+  # The quota leaves marginal cost unchanged. Every post margin follows
+  # from the solved price, including for the two binding products.
   expect_equal(unname(calcMargins(result, pre = FALSE)),
-    c(.38331221320101, .552894605187181, .543243461008386,
-      .560944688389038, .4453, .3769),
-    tolerance = 1e-8
-  )
+    unname((result@pricePost - result@mcPre) / result@pricePost))
 })
 
 test_that("master supplied-parameter Logit oracle is stable", {

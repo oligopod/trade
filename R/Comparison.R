@@ -39,7 +39,9 @@ setMethod("comparison_data", "TariffGameFit", function(object, request) {
         scaled <- !all(is.na(q))
         a <- if (tariff && scaled) .legacy_tariff_accounts(object, pre)
         ps <- if (tariff) a$producer_profit else if (scaled) calcProducerSurplus(object, pre)
-        antitrust::comparison_state(object@labels, p, q, ps, a$government_revenue,
+        # Product quotas allocate licenses for free.
+        government <- if (tariff) a$government_revenue else rep(0, length(p))
+        antitrust::comparison_state(object@labels, p, q, ps, government,
             active = if (pre) TRUE else object@subset,
             weight = if (scaled) q else calcShares(object, pre, revenue = FALSE))
     }

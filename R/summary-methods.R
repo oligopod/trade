@@ -16,6 +16,8 @@
 #' includes products with a positive tariff in either period. For quotas it
 #' includes products with a finite ceiling in either period, even if the ceiling
 #' never binds. The remaining products form the domestic group.
+#' The Logit quota model assumes free licenses. License rents are included in
+#' producer profit, and government revenue is zero.
 #'
 #' These labels do not establish where production occurs or who owns the firm.
 #' A duty-free, exempt or subsidized import can fall in the domestic group.
@@ -52,14 +54,7 @@ NULL
 
 .trade_quota_welfare <- function(object, foreign) {
   post <- calcProducerSurplus(object, FALSE)
-  if (any(!object@subset) && anyNA(post)) {
-    # A missing exit price can make the upstream margin vector entirely NA.
-    q <- calcQuantities(object, FALSE)
-    if (all(is.na(q))) q <- calcShares(object, FALSE, revenue = FALSE)
-    q[!object@subset] <- 0
-    fallback <- .tariff_product_accounts(object@pricePost, q, 0, object@mcPost)$producer_profit
-    post[is.na(post)] <- fallback[is.na(post)]
-  }
+  post[!object@subset] <- 0
   delta <- post - calcProducerSurplus(object, TRUE)
   list(domestic = sum(delta[!foreign]), foreign = sum(delta[foreign]),
        total = sum(delta), government = 0,
