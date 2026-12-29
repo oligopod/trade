@@ -459,9 +459,12 @@ sim <- function(prices,
   simulation_arguments <- list(
     object = fit,
     tariffPost = tariffPost,
-    subset = subset,
-    bargpowerPost = bargpowerPost
+    subset = subset
   )
+  # Do not turn the legacy default into a scenario for other conduct models.
+  if (supply == "bargaining" || !missing(bargpowerPost)) {
+    simulation_arguments$bargpowerPost <- bargpowerPost
+  }
   simulation_arguments <- c(simulation_arguments, list(...))
   do.call(simulate, simulation_arguments)
 }

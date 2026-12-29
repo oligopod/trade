@@ -96,6 +96,9 @@ test_that("master supplied-parameter Logit oracle is stable", {
   )
 
   expect_s4_class(result, "TariffLogit")
+  expect_error(sim(prices = x$prices, demand = "logit", supply = "bertrand",
+                   demand.param = parameters, owner = x$owner,
+                   tariffPost = x$tariff, bargpowerPost = .5), "bargpowerPost")
   expect_equal(unname(result@slopes$alpha), parameters$alpha, tolerance = 1e-12)
   expect_equal(unname(result@pricePost),
     c(.0441635422022628, .0329808672675438, .0414213594964696,
