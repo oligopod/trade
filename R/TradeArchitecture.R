@@ -610,6 +610,9 @@ setMethod("simulate_steps", "TradeFit", function(object, last_result, steps, ...
     }
   }
   .trade_check_simulation_options(arguments, allowed)
+  if (is.null(cf) && !is.null(bargpowerPost) && spec$conduct != "bargaining") {
+    stop("'bargpowerPost' requires a bargaining model", call. = FALSE)
+  }
   if ("control.equ" %in% names(arguments)) {
     model@control.equ <- .trade_equilibrium_controls(model, arguments[["control.equ"]])
     arguments[["control.equ"]] <- NULL

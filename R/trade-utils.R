@@ -147,6 +147,11 @@
 .trade_equilibrium_controls <- function(model, controls) {
   defaults <- methods::getClassDef(class(model)[1L])@prototype@control.equ
   allowed <- c(names(defaults), if (is(model, "LogitCap")) "price_domain")
+  if (is.list(controls) && "price_domain" %in% names(controls) &&
+      !identical(controls[["price_domain"]], "positive") &&
+      !identical(controls[["price_domain"]], "real")) {
+    stop("'price_domain' must be 'positive' or 'real'", call. = FALSE)
+  }
   fitted <- utils::modifyList(defaults, model@control.equ)
   .trade_merge_controls(fitted, controls, "control.equ", allowed = allowed)
 }

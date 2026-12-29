@@ -19,6 +19,9 @@ test_that("standard simulations validate options and apply partial controls", {
   expect_error(do.call(bertrand_tariff, c(args, list(control.equ = list(maxitt = 1L)))), "maxitt")
 
   quota <- do.call(calibrate, c(list(conduct = "bertrand", policy = "quota"), args))
+  expect_error(simulate(fit, tariffPost = tau, bargpowerPost = .5), "bargpowerPost")
+  expect_error(simulate(quota, quotaPost = rep(Inf, nrow(b)),
+                        control.equ = list(price_domain = "rael")), "price_domain")
   unlimited <- simulate(quota, quotaPost = rep(Inf, nrow(b)),
                         control.equ = list(price_domain = "real"))
   expect_identical(unlimited@control.equ$price_domain, "real")
