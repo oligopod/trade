@@ -59,14 +59,15 @@ historical \code{TradeFit}, quota, and native coordination entry remain
 unsupported. Entrant extra \code{tariff} overrides the fit's \code{entrant_tariff}
 default, and a simultaneous \code{tariff} field overrides both.}
 
-\item{combine}{On a Bertrand Logit accounting tariff fit, the replacement uses
-current physical marginal costs and the fit's usual entrant tariff policy.}
-
 \item{core}{Core-firm IDs for native CoreFringe tariff games.}
 
 \item{...}{Reserved. Model specification fields are rejected.}
 
 \item{label}{Optional step label for display and lookup by \code{result_at()}.}
+
+\item{combine}{On a Bertrand Logit accounting tariff fit, replace the selected
+offerings using the antitrust combination rules. Costs are physical costs
+before tariffs. The replacement follows the usual entrant tariff policy.}
 }
 \value{
 A \code{Counterfactual} object with exactly one \code{CounterfactualStep}.

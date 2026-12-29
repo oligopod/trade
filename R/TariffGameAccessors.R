@@ -20,7 +20,7 @@ setMethod("checkEquilibrium", "TariffGameFit",
     rbind(before, checks[checks$stage == "post", , drop = FALSE])
   })
 
-#' @rdname antitrust-reexports
+#' @noRd
 #' @export
 setMethod("calcPrices", "TariffGameFit", function(object, pre = TRUE, ...) {
   if (pre && !is.null(object@tariff_state$baseline_prices)) {
@@ -29,7 +29,7 @@ setMethod("calcPrices", "TariffGameFit", function(object, pre = TRUE, ...) {
   .trade_game_prices(object@model, pre)
 })
 
-#' @rdname TariffGameFit
+#' @noRd
 #' @export
 setMethod("calcPriceDelta", "TariffGameFit",
   function(object, levels = FALSE, market = FALSE, party = FALSE,
@@ -71,7 +71,7 @@ setMethod("calcPriceDelta", "TariffGameFit",
     sum(q[common] * post[common]) / base - 1
   })
 
-#' @rdname antitrust-reexports
+#' @noRd
 #' @export
 setMethod("calcShares", "TariffGameFit", function(object, pre = TRUE, ...) {
   previous <- object@tariff_state$previous_model
@@ -83,33 +83,33 @@ setMethod("calcShares", "TariffGameFit", function(object, pre = TRUE, ...) {
   antitrust::calcShares(object@model, pre = pre, ...)
 })
 
-#' @rdname antitrust-reexports
+#' @noRd
 #' @export
 setMethod("calcQuantities", "TariffGameFit", function(object, pre = TRUE, ...) {
   .trade_game_account_quantities(object, pre = pre)
 })
 
-#' @rdname antitrust-reexports
+#' @noRd
 #' @export
 setMethod("calcSlopes", "TariffGameFit", function(object, ...) {
   antitrust::calcSlopes(object@model, ...)
 })
 
-#' @rdname antitrust-reexports
+#' @noRd
 #' @export
 setMethod("calcMC", "TariffGameFit", function(object, pre = TRUE, ...) {
   value <- if (pre) object@tariff_state$cPre else object@tariff_state$cPost
   stats::setNames(as.numeric(value), object@tariff_state$labels)
 })
 
-#' @rdname antitrust-reexports
+#' @noRd
 #' @export
 setMethod("calcProducerSurplus", "TariffGameFit", function(object, pre = TRUE, ...) {
   accounts <- tariff_accounts(object, pre)
   stats::setNames(accounts$producer_profit, accounts$product)
 })
 
-#' @rdname antitrust-reexports
+#' @noRd
 #' @export
 setMethod("CV", "TariffGameFit", function(object, ...) {
   if (!is.null(object@tariff_state$previous_model)) {
@@ -118,14 +118,14 @@ setMethod("CV", "TariffGameFit", function(object, ...) {
   antitrust::CV(object@model, ...)
 })
 
-#' @rdname antitrust-reexports
+#' @noRd
 #' @export
 setMethod("calcRevenues", "TariffGameFit", function(object, pre = TRUE, ...) {
   accounts <- tariff_accounts(object, pre = pre)
   stats::setNames(accounts$gross_revenue, accounts$product)
 })
 
-#' @rdname antitrust-reexports
+#' @noRd
 #' @export
 setMethod("calcMargins", "TariffGameFit", function(object, pre = TRUE,
                                                      level = FALSE, ...) {

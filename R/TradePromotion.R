@@ -38,8 +38,8 @@
 #' which require a plant-by-product matrix matching the fitted quantities.
 #' A numeric scalar expands to the required dimensions. Product tariffs must
 #' be finite and less than one, including matrix tariffs. Finite negative tariffs
-#' represent subsidies. Missing tariff
-#' entries become zero.
+#' represent subsidies. Omit the tariff to use the zero baseline. Supply
+#' explicit zero entries for duty-free products or plants.
 #'
 #' Quotas are non-negative multiples of fitted baseline output. Missing quota
 #' entries become \code{Inf}. A quota below one is incompatible with the

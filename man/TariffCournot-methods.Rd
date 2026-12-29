@@ -2,16 +2,16 @@
 % Please edit documentation in R/TariffCournot-methods.R
 \name{TariffCournot-methods}
 \alias{TariffCournot-methods}
+\alias{calcMC,TariffCournot-method}
 \alias{calcSlopes,TariffCournot-method}
 \alias{calcQuantities,TariffCournot-method}
-\alias{calcMC,TariffCournot-method}
 \title{Cournot calibration, output and costs under tariffs}
 \usage{
+\S4method{calcMC}{TariffCournot}(object, pre = TRUE)
+
 \S4method{calcSlopes}{TariffCournot}(object)
 
 \S4method{calcQuantities}{TariffCournot}(object, pre = TRUE, market = FALSE)
-
-\S4method{calcMC}{TariffCournot}(object, pre = TRUE)
 }
 \arguments{
 \item{object}{an instance of class \code{TariffCournot}}

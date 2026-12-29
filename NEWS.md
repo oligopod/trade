@@ -1,3 +1,15 @@
+# trade 0.9.1.9009
+
+- Reject unknown standard-route simulation options. Merge partial solver
+  controls with the fitted or class defaults. Require antitrust 1.0.1.9031
+  for argument checking when resuming a counterfactual path.
+- Require explicit zeroes for duty-free entries in supplied tariff vectors
+  and matrices. Unlimited quotas still accept `Inf` or `NA`.
+- Compare second-score auction and Logit and CES bargaining tariff results.
+- Report baseline Cournot price and quantity discrepancies separately from
+  solver convergence. Improve price-length errors and correct the calibration
+  diagnostics example.
+
 # trade 0.9.1.9008
 
 - Include the rents from free quota licenses in producer surplus and policy

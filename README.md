@@ -33,6 +33,8 @@ install_ioverse("trade")
 Take the beer market from antitrust. Suppose the two OTHER categories
 are imports. We keep the five original owners and impose a 25% tariff
 on the seller's price. That amounts to 20% of the price buyers pay.
+Use zero for duty-free entries in a supplied tariff schedule, including
+the plant-by-product matrix for Cournot taxes on homogeneous products.
 
 ```r
 library(trade)
@@ -92,9 +94,9 @@ Use `?trade` for an overview. If the guides are installed, open one with
 | New observations or known parameters | Use `trade::calibrate()` or `trade::specify()`. Check `trade::supportedModels()` for available combinations. |
 
 Both fitted routes preserve the original calibration. Apply
-`calcPriceDelta()` to a solved scenario. Use `calcDiagnostics()` to
-assess calibration and inspect the stages and statuses reported by
-`checkEquilibrium()`. Only `pass` confirms a check. For the
+`calcPriceDelta()` to a solved scenario. Use `calcDiagnostics(fit)` on the
+original antitrust fit to assess calibration. Inspect the stages and statuses
+reported by `checkEquilibrium()` on the scenario. Only `pass` confirms a check. For the
 single tariff above, `checkEquilibrium(taxed, level = "full")`
 checks both stages of the pricing game. Checking `duty` before simulation covers
 the baseline.

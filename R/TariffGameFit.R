@@ -37,6 +37,7 @@
 #' changes and do not support entry. Standard Logit auctions retain the
 #' restriction of uniform active retention within each bidding firm.
 #'
+#' @noRd
 #' @export
 #' @importClassesFrom antitrust StructuralFit
 #' @importClassesFrom coordination StackelbergLogit StackelbergCES CoreFringeLogit CoreFringeCES

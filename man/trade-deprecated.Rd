@@ -7,7 +7,9 @@
 \usage{
 trade_shiny(...)
 }
-\arguments{\item{...}{Ignored. Retained for compatibility with older scripts.}}
+\arguments{
+\item{...}{Ignored. Retained for compatibility with older scripts.}
+}
 \value{
 \code{trade_shiny()} issues a deprecation warning and returns
   its message invisibly.

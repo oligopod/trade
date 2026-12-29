@@ -32,8 +32,10 @@ setClass(
   if (.trade_has_slot(object, name)) methods::slot(object, name) else default
 }
 
-.trade_n_products <- function(arguments) {
-  candidates <- c("prices", "shares", "quantities")
+.trade_n_products <- function(arguments, spec) {
+  uses_shares <- spec$conduct == "bargaining" ||
+      (spec$conduct == "cournot" && spec$demand == "logit")
+  candidates <- c(if (uses_shares) "shares", "quantities", "prices")
   for (name in candidates) {
     if (!is.null(arguments[[name]])) {
       value <- arguments[[name]]
@@ -69,10 +71,11 @@ setClass(
 }
 
 .trade_baseline_arguments <- function(arguments, spec) {
-  n <- .trade_n_products(arguments)
+  n <- .trade_n_products(arguments, spec)
   if (is.null(n)) {
     stop("calibration requires prices, shares, or quantities")
   }
+  if (!is.null(arguments$prices)) .trade_check_price_length(arguments$prices, n)
 
   pre <- .trade_policy_pre(arguments, spec$policy, n)
   if (spec$policy == "tariff" && spec$conduct == "cournot" &&
@@ -131,7 +134,7 @@ setClass(
   observed$vcfunPost <- NULL
   observed$bargpowerPost <- NULL
 
-  new(
+  fit <- new(
     "TradeFit",
     spec = spec,
     model = model,
@@ -146,6 +149,8 @@ setClass(
       messages = conditions$messages
     )
   )
+  fit@diagnostics$cournot_calibration <- attr(model, "cournot_calibration", exact = TRUE)
+  fit
 }
 
 .trade_calibrate_arguments <- function(spec, arguments) {
@@ -156,7 +161,7 @@ setClass(
     # implicit in the function name rather than a formal argument.
     if (spec$variant != "alm") arguments$calibration <- "diversion"
   } else if (spec$conduct == "cournot") {
-    n <- .trade_n_products(arguments)
+    n <- .trade_n_products(arguments, spec)
     arguments$demand <- rep(if (spec$demand == "loglin") "log" else "linear", n)
   } else {
     arguments$demand <- spec$demand
@@ -313,7 +318,6 @@ specify <- function(demand, conduct = NULL, prices, parameters,
   model <- fit@model
   n <- length(model@shares)
   if (is(model, "TariffAIDS") && is.null(priceStart)) priceStart <- rep(0, n)
-  tariffPre <- model@tariffPre
   tariffPost <- .trade_normalize_policy_vector(tariffPost, n, "tariffPost")
 
   model@tariffPost <- tariffPost
@@ -500,14 +504,21 @@ specify <- function(demand, conduct = NULL, prices, parameters,
 #' dispatches on `object`'s class `TradeFit`.
 #'
 #' @param object A `TradeFit` returned by [calibrate()] or [specify()].
-#' @param tariffPost A post-policy ad valorem tariff vector for tariff models,
-#' or a `Counterfactual` object.
+#' @param tariffPost A post-policy tariff vector (or plant-by-product matrix
+#'   for Linear and LogLin Cournot) or a `Counterfactual`. Supply fractions
+#'   of the buyer price and use zero for a duty-free product.
 #' @param quotaPost A post-policy quota vector for quota models.
 #' @param subset A logical vector selecting products in the post-policy market.
 #' @param priceStart Optional price starting values for the post-policy solve.
+#' @param bargpowerPost Post-policy bargaining power for bargaining models.
 #' @param isMax Request the local-maximum check where supported. The
 #'   initial setting applies to every step, including resumed steps.
-#' @param ... Additional model-specific solver or post-state arguments.
+#' @param ... Additional named solver or post-state arguments. Supply
+#'   `control.equ` for numerical solvers on a standard `TradeFit`. Entries
+#'   override the fitted controls for this simulation and its path steps.
+#'   `method` selects the BBsolve fallback for supported price solvers.
+#'   Plant Cournot also accepts `capacitiesPost`, `productsPost` and
+#'   `quantityStart` for direct simulation.
 #' @return For a one-step counterfactual, the existing trade S4 result
 #'   object, not a new result hierarchy. For a multi-step counterfactual, a
 #'   `CounterfactualPath`.
@@ -550,10 +561,25 @@ setMethod(
 #' @rdname trade-architecture
 #' @export
 setMethod("simulate_steps", "TradeFit", function(object, last_result, steps, ...) {
-  isMax <- list(...)[["isMax"]]
-  if (is.null(isMax)) isMax <- FALSE
+  arguments <- list(...)
+  .trade_check_simulation_options(arguments, "isMax")
+  isMax <- arguments[["isMax"]] %||% FALSE
   .trade_simulate_steps(object, last_result, steps, isMax = isMax)
 })
+
+.trade_check_simulation_options <- function(arguments, allowed) {
+  if (!length(arguments)) return(invisible(NULL))
+  keys <- names(arguments)
+  if (is.null(keys) || anyNA(keys) || any(!nzchar(keys)) || anyDuplicated(keys)) {
+    stop("simulate() additional arguments must have unique, nonempty names",
+         call. = FALSE)
+  }
+  unknown <- setdiff(keys, allowed)
+  if (length(unknown)) {
+    stop("simulate() does not support argument(s) ",
+         paste(sQuote(unknown, q = FALSE), collapse = ", "), call. = FALSE)
+  }
+}
 
 .simulate_trade_fit <- function(object, tariffPost = NULL, quotaPost = NULL, subset = NULL,
                                 priceStart = NULL, bargpowerPost = NULL,
@@ -566,6 +592,31 @@ setMethod("simulate_steps", "TradeFit", function(object, last_result, steps, ...
   if (!isTRUE(entry$simulate)) {
     stop("simulate() is not supported for trade model '", spec$id, "'")
   }
+  model <- object@model
+  allowed <- if (!spec$conduct %in% c("moncom", "auction2nd")) "control.equ"
+  if (is.null(cf)) {
+    if (is(model, "TariffCournot")) {
+      allowed <- c(allowed, "capacitiesPost", "productsPost", "quantityStart")
+    } else if ("method" %in% names(arguments)) {
+      price_method <- as.character(methods::selectMethod("calcPrices", class(model)[1L])@defined)
+      if (price_method %in% c("Logit", "LogitCap", "BargainingLogit")) {
+        allowed <- c(allowed, "method")
+      }
+    }
+    if (any(c("tariffPre", "quotaPre", "ownerPost", "mcDelta") %in% names(arguments))) {
+      bad <- intersect(names(arguments), c("tariffPre", "quotaPre", "ownerPost", "mcDelta"))
+      stop("scenario argument(s) ", paste(bad, collapse = ", "),
+           " cannot replace the fitted baseline")
+    }
+  }
+  .trade_check_simulation_options(arguments, allowed)
+  if (is.null(cf) && !is.null(bargpowerPost) && spec$conduct != "bargaining") {
+    stop("'bargpowerPost' requires a bargaining model", call. = FALSE)
+  }
+  if ("control.equ" %in% names(arguments)) {
+    model@control.equ <- .trade_equilibrium_controls(model, arguments[["control.equ"]])
+    arguments[["control.equ"]] <- NULL
+  }
 
   if (!is.null(cf)) {
     validate_counterfactual(object, cf)
@@ -573,15 +624,14 @@ setMethod("simulate_steps", "TradeFit", function(object, last_result, steps, ...
       if (!is.null(quotaPost)) "quotaPost",
       if (!is.null(subset)) "subset",
       if (!is.null(priceStart)) "priceStart",
-      if (!is.null(bargpowerPost)) "bargpowerPost",
-      if (length(arguments)) names(arguments)
+      if (!is.null(bargpowerPost)) "bargpowerPost"
     )
     if (length(conflicts)) {
       stop("cannot combine a Counterfactual with legacy scenario argument(s): ",
            paste(unique(conflicts), collapse = ", "))
     }
 
-    solved <- .trade_simulate_steps(object, object@model, cf@steps,
+    solved <- .trade_simulate_steps(object, model, cf@steps,
                                     isMax = isMax, arguments = arguments)
     if (length(cf@steps) == 1L) {
       return(.counterfactual_attach(solved$results[[1L]], object, cf))
@@ -595,17 +645,11 @@ setMethod("simulate_steps", "TradeFit", function(object, last_result, steps, ...
     ))
   }
 
-  if (any(c("tariffPre", "quotaPre", "ownerPost", "mcDelta") %in% names(arguments))) {
-    bad <- intersect(names(arguments), c("tariffPre", "quotaPre", "ownerPost", "mcDelta"))
-    stop("scenario argument(s) ", paste(bad, collapse = ", "),
-         " cannot replace the fitted baseline")
-  }
-
   fields <- list(tariff = tariffPost, quota = quotaPost, exit = subset)
   fields <- fields[!vapply(fields, is.null, logical(1))]
   cf <- do.call(counterfactual, fields)
   result <- .trade_simulate_step(
-    object, object@model,
+    object, model,
     tariffPost = tariffPost, quotaPost = quotaPost, subset = subset,
     priceStart = priceStart, bargpowerPost = bargpowerPost, isMax = isMax,
     arguments = arguments

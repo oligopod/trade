@@ -32,14 +32,14 @@ fallback error method.}
 or \code{"quota"}.}
 
 \item{...}{Baseline policy and optional \code{route}. Supported output
-  games default to \code{"accounting"}. Use \code{"standard"} to retain
-  the historical wrapper where available. Supplying a basis or an
-  entrant tariff requests accounting. Tariff models accept \code{tariffPre},
-  defaulting to zero; the Logit quota model accepts \code{quotaPre},
-  defaulting to \code{Inf} (unconstrained). The post-policy state is
-  initialized to the same value. The accounting route also accepts
-  \code{entrant_tariff}, a finite scalar below one (default zero), for new
-  products that do not declare their own tariff.}
+games default to \code{"accounting"}. Use \code{"standard"} to retain
+the historical wrapper where available. Supplying a basis or an
+entrant tariff requests accounting. Tariff models accept \code{tariffPre},
+defaulting to zero; the Logit quota model accepts \code{quotaPre},
+defaulting to \code{Inf} (unconstrained). The post-policy state is
+initialized to the same value. The accounting route also accepts
+\code{entrant_tariff}, a finite scalar below one (default zero), for new
+products that do not declare their own tariff.}
 }
 \value{
 A \code{\link{TariffGameFit}} for accounting or a \code{TradeFit}
@@ -63,8 +63,8 @@ Tariffs use a product vector except for Linear and LogLin Cournot models,
 which require a plant-by-product matrix matching the fitted quantities.
 A numeric scalar expands to the required dimensions. Product tariffs must
 be finite and less than one, including matrix tariffs. Finite negative tariffs
-represent subsidies. Missing tariff
-entries become zero.
+represent subsidies. Omit the tariff to use the zero baseline. Supply
+explicit zero entries for duty-free products or plants.
 
 Quotas are non-negative multiples of fitted baseline output. Missing quota
 entries become \code{Inf}. A quota below one is incompatible with the

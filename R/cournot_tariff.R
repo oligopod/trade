@@ -54,6 +54,13 @@
 #' where \eqn{o_{hi}} is the ownership share. Outputs satisfy non-negativity
 #' and the supplied plant capacity constraints.
 #'
+#' The least-squares optimizer can converge even when the fitted model
+#' does not reproduce the observations. After solving the fitted baseline,
+#' a warning identifies discrepancies above 1 percent in price or in plant
+#' output relative to the corresponding observed product total. The
+#' \code{cournot_calibration} attribute retains the loss and discrepancies. On a
+#' \code{TradeFit} from \code{calibrate()}, they are also in \code{@diagnostics$cournot_calibration}.
+#'
 #'
 #'
 #'@return \code{cournot_tariff} returns an instance of class \code{\linkS4class{TariffCournot}}.
@@ -120,7 +127,9 @@ cournot_tariff <- function(
   labels,
   ...){
 
-  if (!is.matrix(quantities) || length(mktElast) != ncol(quantities) ||
+  if (!is.matrix(quantities)) stop("'quantities' must be a plant-by-product matrix")
+  .trade_check_price_length(prices, ncol(quantities))
+  if (length(mktElast) != ncol(quantities) ||
       length(demand) != ncol(quantities) || !all(demand %in% c("linear", "log")) ||
       length(cost) != nrow(quantities) || !all(cost %in% c("linear", "constant"))) {
     stop("Supply demand and mktElast per product, and linear or constant cost per plant")
@@ -171,6 +180,6 @@ cournot_tariff <- function(
   result@pricePre  <- calcPrices(result, pre = TRUE)
   result@pricePost <- calcPrices(result,pre = FALSE)
 
-  return(result)
+  .cournot_baseline_fit(result)
 
 }

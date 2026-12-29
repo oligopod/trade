@@ -74,6 +74,7 @@ demand <- match.arg(demand)
 
 
 nprods <- length(quantities)
+.trade_check_price_length(prices, nprods)
 
 subset= rep(TRUE,nprods)
 

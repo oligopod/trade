@@ -71,3 +71,9 @@ setMethod("comparison_data", "QuotaCournot", .policy_comparison)
 setMethod("comparison_data", "QuotaLogit", .policy_comparison)
 #' @export
 setMethod("comparison_data", "TariffAIDS", .policy_comparison)
+#' @export
+setMethod("comparison_data", "Tariff2ndLogit", .policy_comparison)
+#' @export
+setMethod("comparison_data", "TariffBargainingLogit", .policy_comparison)
+#' @export
+setMethod("comparison_data", "TariffBargainingCES", .policy_comparison)

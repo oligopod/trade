@@ -71,6 +71,7 @@ auction2nd_tariff <- function(
 
   demand <- match.arg(demand)
   nprods <- length(quantities)
+  .trade_check_price_length(prices, nprods)
   tariffPre <- .normalize_tariff(tariffPre, nprods, "tariffPre")
   tariffPost <- .normalize_tariff(tariffPost, nprods, "tariffPost")
   owner <- .owner_to_matrix(owner, nprods,

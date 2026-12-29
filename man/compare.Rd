@@ -1,5 +1,8 @@
 \name{compare}
 \alias{compare}
+\alias{comparison_data,Tariff2ndLogit-method}
+\alias{comparison_data,TariffBargainingLogit-method}
+\alias{comparison_data,TariffBargainingCES-method}
 \alias{comparison_data,TariffAIDS-method}
 \alias{comparison_data,QuotaLogit-method}
 \alias{comparison_data,QuotaCournot-method}
@@ -31,7 +34,15 @@ or changes from the preceding step. Auto selects final for multiple objects and 
 \item{index}{For changes, weight both prices by target or reference quantities respectively.}
 \item{from,to}{Optional reference and target integers or unique step labels instead of reference. Zero is initial.}
 }
-\details{Use solved TariffGameFit objects or direct Logit, CES, AIDS and homogeneous policy results. Profit is net of tariffs. Government revenue is the importing government transfer and welfare is minus monetary compensation.
+\details{Use solved TariffGameFit objects or direct Logit, CES, AIDS and
+homogeneous policy results, including Logit second-score auctions and
+Logit and CES bargaining. Profit is net of tariffs. Government revenue is
+the importing government transfer and welfare is minus monetary compensation.
+
+In second-score auctions, the price is conditional on winning and the
+quantity is the winning probability times the number of auctions.
+Profits and tariff receipts are expected totals.
+
 Use \code{market = FALSE} for individual products. For within-object changes
 supply \code{reference = "initial"} or \code{reference = "previous"}.
 See \code{\link[antitrust]{compare}} for arguments and the result schema.}
