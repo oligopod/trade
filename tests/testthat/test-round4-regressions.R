@@ -25,6 +25,8 @@ test_that("standard simulations validate options and apply partial controls", {
   expect_equal(unlimited@quotaPost, rep(Inf, nrow(b)))
 
   path <- simulate(fit, add_step(cf, tariff = tau / 2), control.equ = list(maxit = 500L))
+  expect_error(simulate(path, cf, tarifPost = tau), "tarifPost")
+  expect_error(simulate(path, cf, control.equ = list(maxit = 100L)), "control.equ")
   resumed <- simulate(path, counterfactual(tariff = tau / 3))
   expect_identical(final_result(resumed)@control.equ, result@control.equ)
   expect_equal(final_result(resumed)@pricePost,

@@ -1,7 +1,8 @@
 # trade 0.9.1.9009
 
 - Reject unknown standard-route simulation options. Merge partial solver
-  controls with the fitted or class defaults.
+  controls with the fitted or class defaults. Require antitrust 1.0.1.9031
+  for argument checking when resuming a counterfactual path.
 - Require explicit zeroes for duty-free entries in supplied tariff vectors
   and matrices. Unlimited quotas still accept `Inf` or `NA`.
 - Compare second-score auction and Logit and CES bargaining tariff results.
