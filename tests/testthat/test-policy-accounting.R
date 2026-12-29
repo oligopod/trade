@@ -176,7 +176,7 @@ test_that("free quota licenses retain matched tariff receipts in producer profit
                tolerance = 1e-6)
   # With no outside good, the ratio of the two logit inclusive values
   # is the baseline-share-weighted mean of exp(alpha * price changes).
-  alpha <- quota@slopes$alpha
+  alpha <- unname(quota@slopes$alpha)
   harm <- 100 * log(sum(b$shares * exp(alpha * (p - b$prices)))) / alpha
   expect_equal(market[["Consumer Harm ($)"]], harm)
   expect_equal(market[["Net Harm ($)"]], harm + sum(pre - post), tolerance = 1e-6)
