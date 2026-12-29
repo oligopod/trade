@@ -94,21 +94,27 @@ test_that("an exit does not erase the remaining quota firms' profit", {
   active <- seq_len(nrow(b)) < nrow(b)
   result <- simulate(fit, subset = active)
   post <- (result@pricePost - result@mcPost) * calcQuantities(result, FALSE)
-  delta <- sum(post[active]) - sum(calcProducerSurplus(result, TRUE))
+  pre <- (result@pricePre - result@mcPre) * calcQuantities(result, TRUE)
+  delta <- sum(post[active]) - sum(pre)
   capture.output(market <- summary(result, market = TRUE))
   expect_equal(market[["Domestic Firm Benefit ($)"]], delta)
   expect_equal(market[["Net Harm ($)"]], CV(result) - delta)
+  expect_equal(compare(result, outcomes = "profit")$post, sum(post[active]))
+
+  result@mcPost[which(active)[1]] <- NA_real_
+  capture.output(missing_cost <- summary(result, market = TRUE))
+  expect_true(is.na(missing_cost[["Domestic Firm Benefit ($)"]]))
 })
 
 test_that("quota welfare groups include finite ceilings from either period", {
   b <- antitrust::beer
-  # Only the last two products are constrained. Loose ceilings change the
-  # reporting groups while preserving that same nontrivial equilibrium.
+  # A producer owns both MILLER and the constrained MILLER-LITE. Loose
+  # ceilings change the reporting groups while preserving the equilibrium.
+  tight <- c(Inf, Inf, Inf, .85, .8, .8)
   scenarios <- list(
-    mixed = list(pre = rep(Inf, 6), post = c(rep(Inf, 4), .8, .8), covered = 5:6),
-    all = list(pre = rep(Inf, 6), post = c(rep(2, 4), .8, .8), covered = 1:6),
-    changed = list(pre = c(2, rep(Inf, 5)), post = c(rep(Inf, 4), .8, .8),
-                   covered = c(1, 5, 6))
+    mixed = list(pre = rep(Inf, 6), post = tight, covered = 4:6),
+    all = list(pre = rep(Inf, 6), post = c(rep(2, 3), tight[4:6]), covered = 1:6),
+    changed = list(pre = c(2, rep(Inf, 5)), post = tight, covered = c(1, 4:6))
   )
   for (case in scenarios) {
     x <- bertrand_quota("logit", b$prices, 100 * b$shares, b$margins,
@@ -119,7 +125,11 @@ test_that("quota welfare groups include finite ceilings from either period", {
     expect_true(any(grepl("proxy for origin", report)))
     covered <- seq_len(nrow(b)) %in% case$covered
     expect_identical(as.character(detail$isForeign) == "*", covered)
-    delta <- calcProducerSurplus(x, FALSE) - calcProducerSurplus(x, TRUE)
+    q <- calcQuantities(x, FALSE)
+    expect_equal(unname(q[4:6]), 100 * b$shares[4:6] * tight[4:6], tolerance = 1e-6)
+    pre <- (x@pricePre - x@mcPre) * calcQuantities(x, TRUE)
+    post <- (x@pricePost - x@mcPost) * q
+    delta <- post - pre
     expect_gt(abs(sum(delta[covered])), 1e-6)
     expect_equal(market[["Domestic Firm Benefit ($)"]], sum(delta[!covered]))
     expect_equal(market[["Foreign Firm Harm ($)"]], -sum(delta[covered]))
@@ -131,6 +141,46 @@ test_that("quota welfare groups include finite ceilings from either period", {
       expect_equal(market[["Domestic Firm Benefit ($)"]], 0)
     }
   }
+})
+
+test_that("free quota licenses retain matched tariff receipts in producer profit", {
+  b <- antitrust::beer
+  imports <- b$product %in% c("OTHER-LITE", "OTHER-REG")
+  fit <- suppressWarnings(antitrust::calibrate("logit", "bertrand", prices = b$prices,
+    shares = b$shares, margins = b$margins, ownerPre = b$ownerPre,
+    insideSize = 100, labels = b$product))
+  duty <- tariff_rate(.25) * imports
+  taxed <- simulate(as_trade_fit(fit), tariffPost = duty)
+  accounts <- tariff_accounts(taxed)
+  quota_fit <- suppressWarnings(as_trade_fit(fit, policy = "quota"))
+  quota <- simulate(quota_fit,
+    quotaPost = ifelse(imports, accounts$q / (100 * b$shares), Inf))
+
+  p <- unname(quota@pricePost)
+  q <- unname(calcQuantities(quota, FALSE))
+  expect_equal(p, accounts$price, tolerance = 1e-7)
+  expect_equal(q, accounts$q, tolerance = 1e-6)
+  cost <- unname(quota@mcPre)
+  pre <- (b$prices - cost) * (100 * b$shares)
+  post <- (p - cost) * q
+  rent <- duty * accounts$price * accounts$q
+  expect_equal(post - accounts$producer_profit, rent, tolerance = 1e-6)
+
+  by_product <- compare(quota, market = FALSE, outcomes = "profit")
+  expect_equal(by_product$post, post, tolerance = 1e-6)
+  totals <- compare(quota, outcomes = c("profit", "government_revenue", "consumer_welfare"))
+  expect_equal(totals$post[totals$outcome == "profit"], sum(post), tolerance = 1e-6)
+  expect_equal(totals$post[totals$outcome == "government_revenue"], 0)
+  capture.output(market <- summary(quota, market = TRUE))
+  expect_equal(market[["Foreign Firm Harm ($)"]], sum(pre[imports] - post[imports]),
+               tolerance = 1e-6)
+  # With no outside good, the ratio of the two logit inclusive values
+  # is the baseline-share-weighted mean of exp(alpha * price changes).
+  alpha <- quota@slopes$alpha
+  harm <- 100 * log(sum(b$shares * exp(alpha * (p - b$prices)))) / alpha
+  expect_equal(market[["Consumer Harm ($)"]], harm)
+  expect_equal(market[["Net Harm ($)"]], harm + sum(pre - post), tolerance = 1e-6)
+  expect_equal(totals$delta[totals$outcome == "consumer_welfare"], -harm)
 })
 
 test_that("quota market price changes use post-policy quantities and the requested units", {

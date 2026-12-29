@@ -77,6 +77,8 @@ for origin. The foreign group (marked with an asterisk in \code{isForeign})
 includes products with a positive tariff in either period. For quotas it
 includes products with a finite ceiling in either period, even if the ceiling
 never binds. The remaining products form the domestic group.
+The Logit quota model assumes free licenses. License rents are included in
+producer profit, and government revenue is zero.
 
 These labels do not establish where production occurs or who owns the firm.
 A duty-free, exempt or subsidized import can fall in the domestic group.
