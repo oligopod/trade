@@ -1,12 +1,13 @@
 .normalize_tariff <- function(tariff, n, name) {
-  if (!is.numeric(tariff) || !is.null(dim(tariff)) || any(is.nan(tariff))) {
+  if (anyNA(tariff)) {
+    stop("'", name, "' must not contain missing values. Use 0 for no tariff")
+  }
+  if (!is.numeric(tariff) || !is.null(dim(tariff))) {
     stop("'", name, "' must be a finite numeric tariff vector")
   }
   if(length(tariff) != n){
     stop("'", name, "' must be a length-k vector")
   }
-
-  tariff[is.na(tariff)] <- 0
 
   if(any(!is.finite(tariff)) || any(tariff >= 1)){
     stop("'", name, "' must be finite and less than 1")
@@ -16,15 +17,24 @@
 }
 
 .normalize_tariff_matrix <- function(tariff, dims, name) {
+  if (anyNA(tariff)) {
+    stop("'", name, "' must not contain missing values. Use 0 for no tariff")
+  }
   if (!is.numeric(tariff) || !is.matrix(tariff) ||
-      !identical(dim(tariff), as.integer(dims)) || any(is.nan(tariff))) {
+      !identical(dim(tariff), as.integer(dims))) {
     stop("'", name, "' must be a numeric matrix matching the fitted quantities")
   }
-  tariff[is.na(tariff)] <- 0
   if (any(!is.finite(tariff)) || any(tariff >= 1)) {
     stop("'", name, "' must be finite and less than 1")
   }
   tariff
+}
+
+.trade_check_price_length <- function(prices, n) {
+  if (length(prices) != n) {
+    stop("'prices' must have one value per product (expected ", n, ")",
+         call. = FALSE)
+  }
 }
 
 .set_tariff_retention <- function(object) {
@@ -117,11 +127,40 @@
   TRUE
 }
 
-# Constructors normalize ownership before building the model. Forward missing
-# controls unchanged so class defaults still govern both solvers.
+.trade_merge_controls <- function(defaults, controls, name, allowed = NULL) {
+  keys <- names(controls)
+  if (!is.list(controls) ||
+      (length(controls) && (is.null(keys) || anyNA(keys) ||
+                            any(!nzchar(keys)) || anyDuplicated(keys)))) {
+    stop("'", name, "' must be a list with unique, nonempty names", call. = FALSE)
+  }
+  if (!is.null(allowed)) {
+    unknown <- setdiff(keys, allowed)
+    if (length(unknown)) {
+      stop("unknown '", name, "' option(s): ",
+           paste(sQuote(unknown, q = FALSE), collapse = ", "), call. = FALSE)
+    }
+  }
+  utils::modifyList(defaults, controls)
+}
+
+.trade_equilibrium_controls <- function(model, controls) {
+  defaults <- methods::getClassDef(class(model)[1L])@prototype@control.equ
+  allowed <- c(names(defaults), if (is(model, "LogitCap")) "price_domain")
+  fitted <- utils::modifyList(defaults, model@control.equ)
+  .trade_merge_controls(fitted, controls, "control.equ", allowed = allowed)
+}
+
+# Constructors normalize ownership before building the model. Keep the class
+# defaults for entries the caller does not override.
 .trade_calibrate_model <- function(model, control.slopes, control.equ) {
-  if (!missing(control.slopes)) model@control.slopes <- control.slopes
-  if (!missing(control.equ)) model@control.equ <- control.equ
+  if (!missing(control.slopes)) {
+    model@control.slopes <- .trade_merge_controls(model@control.slopes, control.slopes,
+                                                  "control.slopes")
+  }
+  if (!missing(control.equ)) {
+    model@control.equ <- .trade_equilibrium_controls(model, control.equ)
+  }
   if (.trade_has_slot(model, "tariffPre") && !is(model, "TariffCournot")) {
     model <- .set_tariff_retention(model)
   }

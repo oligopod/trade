@@ -46,6 +46,7 @@ NULL
 #' @param digits Number of printed digits.
 #' @param ... Unused.
 #' @return An invisible data frame.
+#' @noRd
 #' @export
 setMethod("summary", "TariffGameFit", function(object, market = FALSE,
                                                 revenue = FALSE, levels = FALSE,

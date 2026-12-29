@@ -172,8 +172,31 @@ setMethod("calcSlopes", "TariffCournot", function(object) {
   if (!length(object@vcfunPost)) object@vcfunPost <- object@vcfunPre
   object@intercepts <- unname(fit$par[products])
   object@slopes <- unname(fit$par[slopes])
+  attr(object, "cournot_calibration") <- list(
+    convergence = fit$convergence, least_squares_loss = fit$value / 100
+  )
   object
 })
+
+.cournot_baseline_fit <- function(object) {
+  fit <- attr(object, "cournot_calibration", exact = TRUE)
+  observed_quantity <- object@quantities
+  observed_quantity[is.na(observed_quantity)] <- 0
+  fit$price_relative_error <- object@pricePre / object@prices - 1
+  fit$quantity_error_share <- sweep(object@quantityPre - observed_quantity, 2L,
+                                    colSums(observed_quantity), "/")
+  fit$tolerance <- .01
+  price_gap <- max(abs(fit$price_relative_error))
+  quantity_gap <- max(abs(fit$quantity_error_share))
+  if (isTRUE(max(price_gap, quantity_gap) > fit$tolerance)) {
+    warning(sprintf(paste("Cournot baseline calibration differs from observations",
+                          "(largest price gap %.2f%% and largest plant-output gap %.2f%%",
+                          "of observed product output after re-solving the baseline)."),
+                    100 * price_gap, 100 * quantity_gap), call. = FALSE)
+  }
+  attr(object, "cournot_calibration") <- fit
+  object
+}
 
 #' @rdname TariffCournot-methods
 #' @export

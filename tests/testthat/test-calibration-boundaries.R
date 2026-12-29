@@ -23,12 +23,35 @@ test_that("three plants recover costs and two distinct inverse demands internall
 test_that("Cournot controls are honored and failed optimizations cannot return a fit", {
   args <- cournot_benchmark()$args
   args$control.equ <- list(maxit = 250L, tol = 1e-8)
-  expect_identical(do.call(cournot_tariff, args)@control.equ, args$control.equ)
+  controls <- do.call(cournot_tariff, args)@control.equ
+  expect_identical(controls[names(args$control.equ)], args$control.equ)
+  expect_identical(controls$trace, FALSE)
   args$margins[1, 1] <- args$margins[1, 1] * .9
   args$control.slopes <- list(maxit = 0L)
   expect_error(do.call(cournot_tariff, args), "Cournot calibration failed .*code 1")
   expect_equal(.cournot_controls(list(reltol = 1e-9), 1)$factr, 1e-9 / .Machine$double.eps)
   expect_equal(.cournot_controls(list(reltol = 1e-9, factr = 42), 1)$factr, 42)
+})
+
+test_that("Cournot reports baseline misfit independently of optimizer convergence", {
+  args <- cournot_benchmark()$args
+  expect_no_warning(exact <- do.call(cournot_tariff, args))
+  expect_lt(attr(exact, "cournot_calibration")$least_squares_loss, 1e-12)
+
+  args$mktElast <- c(-.05, -.05)
+  expect_warning(
+    fit <- do.call(calibrate, c(list(demand = "linear", conduct = "cournot"),
+                                args[names(args) != "demand"])),
+    "Cournot baseline calibration differs from observations"
+  )
+  diagnostic <- fit@diagnostics$cournot_calibration
+  expect_identical(diagnostic$convergence, 0L)
+  expect_gt(diagnostic$least_squares_loss, 0)
+  expect_equal(unname(diagnostic$price_relative_error),
+               unname(fit@model@pricePre / args$prices - 1))
+  expect_gt(max(abs(diagnostic$price_relative_error)), diagnostic$tolerance)
+  expect_equal(diagnostic$quantity_error_share,
+               sweep(fit@model@quantityPre - args$quantities, 2, colSums(args$quantities), "/"))
 })
 
 test_that("linear costs retain fitted precision after serialization", {

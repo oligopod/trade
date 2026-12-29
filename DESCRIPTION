@@ -1,7 +1,7 @@
 Package: trade
 Type: Package
 Title: Counterfactual Analysis of Tariffs, Quotas, Subsidies, and Mergers
-Version: 0.9.1.9008
+Version: 0.9.1.9009
 Authors@R: c(person("Charles", "Taragin", email = "ctaragin+trader@gmail.com",
                   role = c("aut", "cre"))
                   )
@@ -65,4 +65,5 @@ Collate:
     'Comparison.R'
 NeedsCompilation: no
 Config/roxygen2/version: 8.0.0
+Roxygen: list(roclets = c("rd", "namespace"))
 RoxygenNote: 7.3.2

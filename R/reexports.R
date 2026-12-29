@@ -22,7 +22,8 @@
 #'
 #' @details Convert a statutory duty to a buyer-price fraction with
 #' \code{\link[antitrust]{tariff_rate}}. For example, \code{tariff_rate(.25)}
-#' gives .20. Supply this fraction once for each new policy or entrant.
+#' gives .20. Supply this fraction once for each new policy or entrant, and
+#' use zero for duty-free entries.
 #' Use \code{\link[antitrust]{checkEquilibrium}} to check stored tariff
 #' and quota outcomes. The basic checks include tariff retention or capacity
 #' and complementarity as applicable. The full check also differentiates

@@ -58,7 +58,9 @@ specify(demand, conduct = NULL, prices, parameters,
   \item{parameters}{A named list of supplied structural parameters.}
   \item{object}{A \code{TradeFit} returned by \code{calibrate} or
     \code{specify}.}
-  \item{tariffPost}{A post-policy ad valorem tariff vector or a \code{\link{counterfactual}()} object.}
+  \item{tariffPost}{A post-policy tariff vector (or plant-by-product matrix
+    for Linear and LogLin Cournot) or a \code{\link{counterfactual}()} object.
+    Supply fractions of the buyer price and use zero for a duty-free entry.}
   \item{quotaPost}{A post-policy quota vector.}
   \item{subset}{A logical vector selecting products in the post-policy market.}
   \item{priceStart}{Optional post-policy price starting values.}
@@ -71,7 +73,12 @@ specify(demand, conduct = NULL, prices, parameters,
   \item{counterfactual}{A \code{Counterfactual} to validate against the
     fitted trade model's registered capabilities.}
   \item{...}{Baseline inputs, scenario inputs, or solver options accepted by
-    the selected legacy implementation.}
+    the selected legacy implementation. For numerical solvers on a standard
+    \code{TradeFit}, \code{control.equ} overrides the fitted controls for the
+    simulation and its path steps. \code{method} selects the BBsolve fallback
+    for supported price solvers. Plant Cournot also accepts
+    \code{capacitiesPost}, \code{productsPost}, and \code{quantityStart} for
+    direct simulation.}
 }
 \details{
   \code{calibrate} delegates observed-data calibration to a complete

@@ -396,12 +396,12 @@ test_that("Logit Cournot tariff no-change case matches antitrust", {
   expect_equal(result@mcPre, base@mcPre, tolerance = 1e-7)
 })
 
-test_that("Logit Cournot tariff normalizes NA tariffs to zero", {
+test_that("Logit Cournot tariff rejects explicit missing tariffs", {
   x <- beer_data()
   tariff <- x$tariff
   tariff[1] <- NA_real_
 
-  result <- suppressWarnings(
+  expect_error(
     logit_cournot_tariff(
       prices = x$prices,
       quantities = x$quantities,
@@ -409,11 +409,8 @@ test_that("Logit Cournot tariff normalizes NA tariffs to zero", {
       owner = x$owner,
       tariffPost = tariff,
       labels = x$labels
-    )
+    ), "'tariffPost'.*missing values"
   )
-
-  expect_false(any(is.na(result@tariffPost)))
-  expect_equal(result@tariffPost[1], 0)
 })
 
 test_that("trade re-exports antitrust diagnostics used by tariff workflows", {
@@ -457,7 +454,7 @@ test_that("ownership and tariff normalization are distinct", {
   tariff <- c(0, .25, .5)
   expect_equal(unname(owner), matrix(c(1,1,0,1,1,0,0,0,1), nrow = 3))
   expect_equal(trade:::.tariff_mc_delta(rep(0, 3), tariff), tariff/(1 - tariff))
-  expect_equal(trade:::.normalize_tariff(c(NA, .1), 2, "tariff"), c(0, .1))
+  expect_error(trade:::.normalize_tariff(c(NA, .1), 2, "tariff"), "Use 0")
   expect_error(trade:::.normalize_tariff(c(0, 1), 2, "tariff"), "less than 1")
   expect_equal(trade:::.normalize_quota(c(NA, 2), 2, "quota"), c(Inf, 2))
 })

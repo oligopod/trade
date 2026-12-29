@@ -73,6 +73,7 @@ demand <- match.arg(demand)
 
 
 nprods <- length(quantities)
+if (!missing(prices)) .trade_check_price_length(prices, nprods)
 
 insideSize = ifelse(demand == "logit",sum(quantities,na.rm=TRUE), sum(prices*quantities,na.rm=TRUE))
 

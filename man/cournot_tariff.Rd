@@ -106,6 +106,13 @@ equilibrium, a producing plant's marginal revenue in its quantity-setting
 first-order condition is \eqn{(1-\tau_{ik})p_k + p'_k\sum_h o_{hi}(1-\tau_{hk})q_{hk}},
 where \eqn{o_{hi}} is the ownership share. Outputs satisfy non-negativity
 and the supplied plant capacity constraints.
+
+The least-squares optimizer can converge even when the fitted model
+does not reproduce the observations. After solving the fitted baseline,
+a warning identifies discrepancies above 1 percent in price or in plant
+output relative to the corresponding observed product total. The
+\code{cournot_calibration} attribute retains the loss and discrepancies. On a
+\code{TradeFit} from \code{calibrate()}, they are also in \code{@diagnostics$cournot_calibration}.
 }
 \examples{
 ## Simulate the effect of a 75\% ad valorem tariff in a

@@ -81,6 +81,7 @@ bargaining_tariff <- function(
   if (missing(prices)) {
     prices <- rep(NA_real_, nprods)
   }
+  .trade_check_price_length(prices, nprods)
 
   subset <- rep(TRUE, nprods)
 

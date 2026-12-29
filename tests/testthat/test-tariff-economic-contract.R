@@ -87,10 +87,10 @@ test_that("foreign tariffs approach the domestic-only Bertrand equilibrium", {
 })
 
 test_that("tariff validation rejects undefined retentions and permits subsidies", {
-  for (value in list(1, 1.2, Inf, -Inf, NaN, "0.2")) {
+  for (value in list(1, 1.2, Inf, -Inf, NA_real_, NaN, "0.2")) {
     expect_error(trade:::.normalize_tariff(rep(value, 3), 3, "tariffPost"))
   }
-  expect_equal(trade:::.normalize_tariff(c(NA, -.2, .3), 3, "tariffPost"),
+  expect_equal(trade:::.normalize_tariff(c(0, -.2, .3), 3, "tariffPost"),
                c(0, -.2, .3))
   expect_error(trade:::.normalize_tariff_matrix(matrix(1, 2, 1), c(2, 1), "tariffPost"))
   model <- .retained_test_fit()@model
