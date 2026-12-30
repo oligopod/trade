@@ -1,0 +1,39 @@
+test_that("Cournot product withdrawal stops all plants and persists after a tariff", {
+  a <- cournot_benchmark()$args
+  a$demand <- "linear"
+  fit <- do.call(calibrate, c(a, list(conduct = "cournot")))
+  removed <- simulate(fit, counterfactual(exit = 1L))
+  expect_equal(unname(removed@quantityPost[, 1]), numeric(3))
+  expect_false(any(removed@productsPost[, 1]))
+  # Constant plant costs and independent inverse demands leave product 2 unchanged.
+  expect_equal(unname(removed@quantityPost[, 2]), a$quantities[, 2], tolerance = 1e-6)
+  expect_equal(unname(removed@pricePost[1]), a$prices[1] + sum(a$quantities[, 1]),
+               tolerance = 1e-6)
+
+  tariff <- matrix(c(.2, .1, .3, .05, .15, .2), 3L)
+  both <- simulate(fit, counterfactual(exit = "P1", tariff = tariff))
+  mask <- matrix(c(rep(FALSE, 3), rep(TRUE, 3)), 3L)
+  explicit <- simulate(fit, tariffPost = tariff, productsPost = mask)
+  expect_equal(both@quantityPost, explicit@quantityPost)
+  expect_equal(both@pricePost, explicit@pricePost)
+  expect_equal(simulate(fit, subset = c(FALSE, TRUE))@quantityPost, removed@quantityPost)
+  tax <- compare(both, outcomes = "government_revenue")
+  expect_equal(tax$post, sum(tariff[, 2] * both@quantityPost[, 2]) * both@pricePost[[2]])
+  expect_true(all(checkEquilibrium(both)$status == "pass"))
+
+  path <- simulate(fit, add_step(counterfactual(exit = 1L), tariff = tariff))
+  resumed <- simulate(path, counterfactual(products = matrix(TRUE, 3L, 2L)))
+  expect_equal(final_result(resumed)@quantityPost, both@quantityPost)
+  expect_equal(final_result(resumed)@pricePost, both@pricePost)
+  expect_true(all(fit@model@productsPre))
+  expect_error(simulate(fit, counterfactual(products = diag(2) > 0)), "plant-by-product")
+  expect_error(simulate(fit, counterfactual(exit = 3L)), "indices")
+})
+
+test_that("log-linear Cournot rejects a zero-output product before solving", {
+  a <- cournot_benchmark()$args
+  a$demand <- "loglin"
+  fit <- do.call(calibrate, c(a, list(conduct = "cournot")))
+  expect_error(simulate(fit, counterfactual(exit = 2L)), "positive.*output")
+  expect_error(simulate(fit, capacitiesPost = rep(0, 3)), "positive.*output")
+})
