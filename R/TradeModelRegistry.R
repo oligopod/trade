@@ -34,6 +34,10 @@
 #'   \code{checkEquilibrium()}. \code{full_check} names the extra test for
 #'   eligible cases or \code{none}. Neither column certifies a particular solution.
 #'   Flags describe default promotion. Accounting models with entry support also allow named quality changes. Plant Cournot checks use retained marginal revenue.
+#'   Tariff AIDS checks retained profit stationarity in budget-share units,
+#'   zero expenditure for exited goods and price consistency where levels
+#'   are observed. Both levels of the check use the same first-order tests.
+#'   The diagnostic does not certify a local maximum.
 #' @examples
 #' models <- supportedModels()
 #' subset(models, policy == "tariff" & conduct == "cournot",
@@ -342,7 +346,7 @@ supportedModels <- function() {
   m$validation[m$conduct %in% c("auction2nd", "bargaining")] <- "payment_identity"
   m$validation[m$conduct %in% c("stackelberg", "core_fringe")] <- "role_stationarity"
   m$validation[m$class == "TariffCournot"] <- "quantity_kkt"
-  m$validation[m$class == "TariffAIDS"] <- "unavailable"
+  m$validation[m$class == "TariffAIDS"] <- "budget_share_foc"
   m$validation[m$policy == "quota"] <- "complementarity"
   m$full_check <- "none"
   m$full_check[m$conduct == "bertrand" & m$validation == "stationarity"] <- "curvature"

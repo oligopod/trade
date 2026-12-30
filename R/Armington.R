@@ -376,6 +376,8 @@ setMethod("checkEquilibrium", "Armington",
 #' @export
 setMethod("checkEquilibrium", "TradeFit",
   function(object, level = c("basic", "full"), tolerance = 1e-6) {
+    if (is(object@model, "TariffAIDS"))
+      return(.tariff_aids_check(object@model, TRUE, level, tolerance))
     if (!is(object@model, "Armington")) return(callNextMethod())
     rows <- checkEquilibrium(object@model, level, tolerance)
     rows[rows$stage == "pre", , drop = FALSE]

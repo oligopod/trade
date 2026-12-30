@@ -1,5 +1,8 @@
 # trade 0.9.1.9019
 
+- Tariff AIDS now reports budget-share stationarity and price consistency
+  checks for calibrated models, solved scenarios and paths.
+
 - All four tariff BLP models support product and market comparisons and
   named quality shocks. Standard paths retain original demand for baseline
   comparisons. Auction and bargaining BLP welfare is unavailable when the

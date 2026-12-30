@@ -367,6 +367,53 @@ specify <- function(demand, conduct = NULL, prices, parameters,
   model
 }
 
+
+.tariff_aids_check <- function(object, pre, level, tolerance) {
+  match.arg(level, c("basic", "full"))
+  if (!is.numeric(tolerance) || length(tolerance) != 1L ||
+      !is.finite(tolerance) || tolerance <= 0) stop("Invalid tolerance")
+  n <- length(object@shares)
+  active <- if (pre) rep(TRUE, n) else object@subset
+  owner <- if (pre) object@ownerPre else object@ownerPost
+  keep <- 1 - (if (pre) object@tariffPre else object@tariffPost)
+  delta <- if (pre) numeric(n) else object@priceDelta
+  price <- if (pre) object@pricePre else object@pricePost
+  cost <- if (pre) object@mcPre else object@mcPost
+  observed <- is.finite(object@prices)
+  s <- object@shares + drop(object@slopes %*% log1p(delta))
+  margin <- calcMargins(object, pre)
+  margin[observed] <- 1 - cost[observed] / price[observed]
+
+  # Multiply each price derivative by own price and divide by market
+  # spending. This form avoids dividing by a withdrawn good's zero share.
+  derivative <- t(object@slopes) + tcrossprod(s) * (object@mktElast + 1) -
+    diag(s, n, n)
+  residual <- diag(owner) * s * keep + drop((owner * derivative) %*% (keep * margin))
+  residual[!active] <- s[!active]
+  row <- function(check, value, product = object@labels) {
+    data.frame(stage = if (pre) "pre" else "post", check, product,
+               value = abs(value), tolerance,
+               status = ifelse(is.finite(value) & abs(value) <= tolerance, "pass", "fail"),
+               message = "", row.names = NULL)
+  }
+  checks <- row(ifelse(active, "budget_share_foc", "exit_share"), residual)
+  checks <- rbind(checks, row("share_feasibility", pmin(s, 0)))
+  if (any(observed)) {
+    gap <- price[observed] / object@prices[observed] - (1 + delta[observed])
+    checks <- rbind(checks, row("price_ratio", gap, object@labels[observed]))
+  }
+  checks
+}
+
+#' @rdname trade-model-registry
+#' @export
+setMethod("checkEquilibrium", "TariffAIDS",
+  function(object, level = c("basic", "full"), tolerance = 1e-6) {
+    level <- match.arg(level)
+    rbind(.tariff_aids_check(object, TRUE, level, tolerance),
+          .tariff_aids_check(object, FALSE, level, tolerance))
+  })
+
 .trade_recalculate_quota <- function(fit, quotaPost, subset, priceStart,
                                      isMax, arguments) {
   model <- fit@model

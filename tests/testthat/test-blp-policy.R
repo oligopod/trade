@@ -8,7 +8,7 @@ test_that("BLP tariff comparisons preserve the baseline and value post-policy fl
       w <- exp(delta + (-1.5 + .2 * z) * prices)
       w / (1 + sum(w))
     }, numeric(3))
-    drop(draw %*% weights)
+    as.numeric(draw %*% weights)
   }
   shares <- demand(p, mu)
   tau <- rep(.05, 3)
