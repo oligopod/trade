@@ -11,6 +11,15 @@
 }
 
 .trade_translation_state <- function(fit) {
+  # A one-ulp overshoot fails the target model's unit-share check.
+  unit_bound <- function(x) {
+    total <- sum(x)
+    if (is.finite(total) && total > 1 && total <= 1 + 1e-12) {
+      i <- which.max(x)
+      x[i] <- x[i] - (total - 1)
+    }
+    x
+  }
   model <- fit@model
   prices <- as.numeric(model@pricePre)
   quantities <- as.numeric(calcQuantities(model, pre = TRUE))
@@ -18,10 +27,10 @@
                                    revenue = FALSE))
   rshares <- as.numeric(calcShares(model, pre = TRUE,
                                    revenue = TRUE))
-  if (any(!is.finite(quantities)) && is.numeric(fit@observed$quantities)) {
-    quantities <- as.numeric(fit@observed$quantities)
+  if (!length(prices) || length(quantities) != length(prices) ||
+      any(!is.finite(quantities)) || sum(quantities) <= 0) {
+    stop("respecify() needs fitted quantities. Supply insideSize when fitting a share-based model.")
   }
-  if (any(!is.finite(quantities))) quantities <- qshares / sum(qshares)
   if (any(!is.finite(qshares))) qshares <- quantities / sum(quantities)
   revenues <- quantities * prices
   if (any(!is.finite(rshares))) rshares <- revenues / sum(revenues)
@@ -32,8 +41,8 @@
     model = model,
     prices = prices,
     quantities = quantities,
-    quantity_shares = qshares,
-    revenue_shares = rshares,
+    quantity_shares = unit_bound(qshares),
+    revenue_shares = unit_bound(rshares),
     revenues = revenues,
     has_outside_quantity = sum(qshares) < 1 - 1e-8,
     has_outside_revenue = sum(rshares) < 1 - 1e-8,
@@ -219,7 +228,7 @@
     # source Logit outside good was free. Keep all baseline slots consistent.
     shares <- calcShares(result@model, pre = TRUE, revenue = TRUE)
     result@model@shares <- shares
-    result@model@shareInside <- sum(shares)
+    result@model@shareInside <- min(1, sum(shares))
     result@model@mktSize <- inside_size / sum(shares)
   }
   validObject(result@model)

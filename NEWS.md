@@ -1,3 +1,11 @@
+# trade 0.9.1.9016
+
+- `respecify()` preserves fitted purchases when changing conduct in
+  CES markets without an outside good and in Logit auction and bargaining
+  examples. Supply `insideSize` when fitting a market from shares.
+- The transition list excludes promotion-only tariff games. Change
+  conduct on the original fit before adding tariffs to those games.
+
 # trade 0.9.1.9015
 
 - Inspect Armington fits and policy outcomes with `getParms()`,

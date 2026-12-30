@@ -171,7 +171,11 @@ NULL
 
 
       ## An outside option is assumed to exist if all mean valuations are non-zero
-      if(all(demand.param$meanval!=0)){
+      if ("normIndex" %in% names(demand.param)) {
+        # A zero log odds can also mean a tie with the outside good.
+        normIndex <- demand.param$normIndex
+        demand.param$normIndex <- NULL
+      } else if(all(demand.param$meanval!=0)){
         normIndex <- NA
         #shares <- rep(1/(nprods+1),nprods)
       }
@@ -207,17 +211,20 @@ NULL
       ## uncover Numeraire Coefficients
       if((!("alpha" %in% names(demand.param) ) || is.null(demand.param$alpha)) &&
          !("shareInside" %in% names(demand.param))){
-        warning("'demand.param' does not contain either 'alpha' or 'shareInside'. Setting alpha=NULL.")
+        warning("'demand.param' does not contain either 'alpha' or 'shareInside'. Assuming no outside spending.")
 
-        demand.param$alpha=NULL
+        demand.param$alpha=0
       }
 
       else if("shareInside" %in% names(demand.param)){
         shareInside=demand.param$shareInside
         demand.param$shareInside <- NULL
 
-        if(shareInside<1) {demand.param$alpha <- 1/shareInside -1}
-        else{ demand.param$alpha <- NULL}
+        if (!is.numeric(shareInside) || length(shareInside) != 1L ||
+            !is.finite(shareInside) || shareInside <= 0 || shareInside > 1 + 1e-10)
+          stop("'shareInside' must be a fraction in (0, 1].")
+        # Zero outside spending still needs a scalar for market size.
+        demand.param$alpha <- max(0, 1/shareInside - 1)
 
 
       }

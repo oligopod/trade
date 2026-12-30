@@ -815,39 +815,6 @@ update.TradeFit <- function(object, ..., evaluate = TRUE) {
   list(bargpowerPre = value)
 }
 
-.trade_respecify_arguments <- function(fit, target, parameters,
-                                       conduct_arguments = list()) {
-  model <- fit@model
-  observed <- fit@observed
-  owner <- observed$owner
-  if (is.null(owner)) owner <- .trade_slot(model, "ownerPre")
-  if (is.null(owner)) {
-    stop("source fit does not retain the ownership input needed for respecify()")
-  }
-  prices <- observed$prices
-  if (is.null(prices)) prices <- .trade_slot(model, "prices")
-  if (is.null(prices)) {
-    stop("source fit does not retain prices needed for respecify()")
-  }
-
-  arguments <- list(
-    demand = target$demand,
-    conduct = target$conduct,
-    variant = target$variant,
-    policy = target$policy,
-    prices = prices,
-    parameters = parameters,
-    owner = owner
-  )
-  for (name in c("tariffPre", "quotaPre", "insideSize", "priceOutside",
-                 "labels")) {
-    value <- observed[[name]]
-    if (is.null(value)) value <- .trade_slot(model, name)
-    if (!is.null(value)) arguments[[name]] <- value
-  }
-  c(arguments, conduct_arguments)
-}
-
 #' Respecify a fitted trade model
 #'
 #' Only transitions with a complete supplied-parameter path are permitted.
@@ -861,6 +828,12 @@ update.TradeFit <- function(object, ..., evaluate = TRUE) {
 #' state is retained explicitly and target tariff-adjusted costs/equilibrium
 #' state are recomputed. This is not a global equivalence claim between
 #' price-level Logit and log-price CES.
+#'
+#' Conduct changes use fitted prices and purchases. When fitting from
+#' shares, supply `insideSize` so the quantity scale is known. Second-score
+#' auctions use fitted win probabilities, including when the market has
+#' no outside good. For promotion-only tariff games, change the source
+#' model first and then promote it again.
 #'
 #' `respecify()` is an S4 generic owned by \pkg{antitrust}; this method
 #' dispatches on `object`'s class `TradeFit`.
@@ -962,10 +935,10 @@ setMethod("respecify", "TradeFit", function(object, demand = NULL,
 
   parameters <- .trade_structural_parameters(object)
   portable_translation <- NULL
+  state <- .trade_translation_state(object)
   canonical_source_conduct <- .trade_antitrust_conduct(source$conduct)
   canonical_target_conduct <- .trade_antitrust_conduct(target$conduct)
   if (!identical(canonical_source_conduct, canonical_target_conduct)) {
-    state <- .trade_translation_state(object)
     translation_supplied <- supplied
     if (length(conduct_arguments)) {
       translation_supplied[names(conduct_arguments)] <- conduct_arguments
@@ -982,9 +955,20 @@ setMethod("respecify", "TradeFit", function(object, demand = NULL,
   }
   parameters <- parameters[transition$retain]
 
-  result <- do.call(specify, .trade_respecify_arguments(
-    object, target, parameters, conduct_arguments
-  ))
+  if (target$demand == "logit") parameters$normIndex <- state$norm_index
+  if (target$conduct == "auction2nd" && !is.na(state$norm_index)) {
+    # The auction index already includes the price term. Normalize the
+    # fitted purchase probabilities to the reference product.
+    ref <- state$norm_index
+    parameters$meanval <- log(state$quantity_shares / state$quantity_shares[ref])
+  }
+  # The fitted baseline can differ from the observations used to fit it.
+  # Size the market at the fitted prices and purchases, in target units.
+  result <- .trade_translation_build(
+    state, target, parameters,
+    if (target$demand == "ces") sum(state$revenues) else sum(state$quantities),
+    state$price_outside, conduct_arguments
+  )
   result@parameters <- .trade_parameters(result@model)
   result@observed <- object@observed
   result@diagnostics$source <- "respecify"

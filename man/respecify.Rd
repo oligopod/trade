@@ -37,6 +37,12 @@ state are recomputed. This is not a global equivalence claim between
 price-level Logit and log-price CES.
 }
 \details{
+Conduct changes use fitted prices and purchases. When fitting from
+shares, supply \code{insideSize} so the quantity scale is known. Second-score
+auctions use fitted win probabilities, including when the market has
+no outside good. For promotion-only tariff games, change the source
+model first and then promote it again.
+
 \code{respecify()} is an S4 generic owned by \pkg{antitrust}; this method
 dispatches on \code{object}'s class \code{TradeFit}.
 }
