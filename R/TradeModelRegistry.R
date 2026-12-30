@@ -417,6 +417,9 @@ supportedModels <- function() {
 }
 
 .trade_transition_metadata <- function(from, to) {
+  if (.trade_registry_entry(from)$promotion_handler == "tariff_reuse") {
+    stop("Promotion-only tariff games must be respecified at the source before promotion.")
+  }
   target_entry <- .trade_registry_entry(to)
   if (!isTRUE(target_entry$specify)) {
     stop("respecify() target '", to$id,
