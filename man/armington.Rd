@@ -75,6 +75,11 @@ direction supply one supply elasticity per source. See
 \code{\link{respecify}} for the conditions and a worked example.
 }
 \details{
+The result has its own class within the common \code{TradeFit} workflow.
+Both \code{CES} and \code{MonComCES} use firm pricing conditions. Here
+buyer prices instead clear source supply or a binding quantity limit.
+Inheriting either class would give inappropriate markup and profit methods.
+
 With fitted spending shares \eqn{w_i}, substitution elasticity \eqn{s}
 and buyer price ratios \eqn{b_i}, the CES index relative to baseline is
 \eqn{P=(\sum_i w_i b_i^{1-s})^{1/(1-s)}}. At \eqn{s=1} use the geometric mean.

@@ -1,3 +1,10 @@
+# trade 0.9.1.9019
+
+- Cournot product exit now removes output at every plant, including on
+  resumed paths. Plant-specific product masks and capacity limits can be
+  set with counterfactual(). Log-linear demand rejects product shutdown
+  because inverse demand is undefined at zero output.
+
 # trade 0.9.1.9018
 
 - Monopolistic competition determines the inside share from market totals.

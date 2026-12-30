@@ -360,11 +360,11 @@ supportedModels <- function() {
     ownership = FALSE,
     costs = FALSE,
     exit = entry$exit,
-    capacity = FALSE,
+    capacity = entry$class == "TariffCournot",
     bargaining = FALSE,
     leader = FALSE,
     core = FALSE,
-    products = spec$conduct == "cournot" && spec$demand != "blp",
+    products = entry$class == "TariffCournot",
     tariff = isTRUE(entry$tariff),
     quota = isTRUE(entry$quota),
     ## Verified for every registry entry whose legacy class wraps a

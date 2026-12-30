@@ -86,9 +86,9 @@ test_that("registered trade counterfactual capabilities have behavioral anchors"
 
   cournot_spec <- model_spec("linear", "cournot")
   cournot_capabilities <- capabilities(cournot_spec)
-  expect_true(all(cournot_capabilities[c("exit", "products", "tariff")]))
+  expect_true(all(cournot_capabilities[c("exit", "products", "capacity", "tariff")]))
   expect_false(any(cournot_capabilities[c(
-    "ownership", "costs", "capacity", "bargaining", "leader", "quality",
+    "ownership", "costs", "bargaining", "leader", "quality",
     "quota", "entry"
   )]))
 

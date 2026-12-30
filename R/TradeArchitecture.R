@@ -398,11 +398,22 @@ specify <- function(demand, conduct = NULL, prices, parameters,
   model@subset <- subset
 
   if (!is.null(arguments$capacitiesPost)) {
-    model@capacitiesPost <- arguments$capacitiesPost
+    cap <- arguments$capacitiesPost
+    if (!is.numeric(cap) || !is.null(dim(cap)) || length(cap) != dims[1L] ||
+        anyNA(cap) || any(cap < 0))
+      stop("'capacitiesPost' must give one nonnegative capacity per plant")
+    model@capacitiesPost <- cap
   }
   if (!is.null(arguments$productsPost)) {
-    model@productsPost <- arguments$productsPost
+    mask <- arguments$productsPost
+    if (!is.logical(mask) || !identical(dim(mask), dims) || anyNA(mask))
+      stop("'productsPost' must be a logical plant-by-product matrix without missing values")
+    model@productsPost <- mask
   }
+  # A product exit applies at every plant, even if a later step replaces
+  # the plant schedule. Resolve the feasible set before the unchanged-policy
+  # shortcut so an exit alone cannot copy the original equilibrium.
+  if (any(!subset)) model@productsPost[, !subset] <- FALSE
   if (!is.null(arguments$quantityStart)) {
     model@quantityStart <- arguments$quantityStart
   }
@@ -440,14 +451,20 @@ specify <- function(demand, conduct = NULL, prices, parameters,
   step_fit <- fit
   step_fit@model <- model
 
-  n <- length(model@shares)
+  # Plant models store one share per cell, but one price per product.
+  plant <- is(model, "TariffCournot")
+  n <- if (plant) ncol(model@productsPre) else length(model@shares)
+  labels <- if (plant) model@labels[[2L]] else .trade_slot(model, "labels")
   current_subset <- .trade_slot(model, "subset", rep(TRUE, n))
   if (length(current_subset) != n) current_subset <- rep(TRUE, n)
   if (!is.null(exit)) {
-    subset <- current_subset & .counterfactual_subset(exit, n, .trade_slot(model, "labels"))
+    if (!is.null(dim(exit))) stop("'exit' must be a product vector")
+    if (plant && is.character(exit) && anyDuplicated(labels))
+      stop("Use product indices for duplicate plant-model product labels")
+    subset <- current_subset & .counterfactual_subset(exit, n, labels)
   }
   if (is.null(subset)) subset <- current_subset
-  if (!is.logical(subset) || length(subset) != n || !any(subset)) {
+  if (!is.logical(subset) || !is.null(dim(subset)) || length(subset) != n || anyNA(subset) || !any(subset)) {
     stop("'subset' must be a logical vector the same length as the fitted products with at least one TRUE value")
   }
 
@@ -487,8 +504,9 @@ specify <- function(demand, conduct = NULL, prices, parameters,
   for (i in seq_along(steps)) {
     step <- steps[[i]]
     changes <- step@changes
+    # Resume passes new steps directly, bypassing the original fit validator.
+    .validate_counterfactual_step(step, fit@spec)
     if (is(state, "Armington")) {
-      .validate_counterfactual_step(step, fit@spec)
       if (!identical(isMax, FALSE)) stop("Armington does not use isMax")
       state <- .arm_step(state, changes)
       results[[i]] <- state
@@ -497,6 +515,7 @@ specify <- function(demand, conduct = NULL, prices, parameters,
     if (!is.null(changes$quality)) state <- .apply_quality(state, changes$quality)
     step_arguments <- arguments
     if (!is.null(changes$products)) step_arguments$productsPost <- changes$products
+    if (!is.null(changes$capacity)) step_arguments$capacitiesPost <- changes$capacity
     result <- .trade_simulate_step(
       fit, state,
       tariffPost = changes$tariff, quotaPost = changes$quota,

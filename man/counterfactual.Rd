@@ -30,9 +30,9 @@ support ownership changes.}
 
 \item{costs}{Proportional cost changes for supported models. Name products to update a subset. A value of -0.1 reduces cost by ten percent.}
 
-\item{exit}{Products to remove, or a logical active-product vector.}
+\item{exit}{Product indices or labels to remove, or a logical active-product vector. In plant Cournot, exit removes a product from every plant through subsequent steps. Log-linear inverse demand requires positive output for every product.}
 
-\item{capacity}{For Armington, a vector of positive quantity limits. Use Inf for no limit.}
+\item{capacity}{Positive quantity limits by source for Armington or nonnegative limits by plant for plant Cournot. Zero shuts down a plant. Use Inf for no limit.}
 
 \item{tariff}{Post-policy tariff fractions of the buyer price. For example,
 \code{tariff = 0.10} corresponds to a statutory duty of \code{0.10 / 0.90}
@@ -45,7 +45,7 @@ duty-free entries.}
 
 \item{leader}{Post-change leader firm IDs for Stackelberg models. Supply the new IDs when ownership changes.}
 
-\item{products}{Product-structure changes, unsupported unless registered.}
+\item{products}{For plant Cournot, a logical matrix of plants by products. FALSE suspends production at that plant. TRUE cannot restore an exited product.}
 
 \item{quality}{A named numeric vector of proportional attractiveness
 changes keyed by product label. Logit adds \code{log1p(quality)} to the
