@@ -164,7 +164,8 @@ In the beer market above, every firm prices strategically. What happens
 if only an atomistic fringe imports while a strategic core produces
 domestically? In the core-fringe model from `coordination`, A and B set
 prices strategically while C and D take the market price index as given.
-We promote that fit with `as_trade_fit()` and tax the fringe.
+We promote that fit with `as_trade_fit()` and apply the same 25% duty
+as above to C and D. The converted rate `tau` is 20% of the buyer's price.
 
 ```{r fringe}
 roles <- coordination::core_fringe(
@@ -172,7 +173,7 @@ roles <- coordination::core_fringe(
   margins = c(.40, .38, .35, .25), ownerPre = c("A", "B", "C", "D"),
   corePre = c("A", "B"), conduct = "bertrand", insideSize = 1000)
 core <- as_trade_fit(roles)
-fringe_tax <- simulate(core, tariffPost = c(0, 0, .2, .2))
+fringe_tax <- simulate(core, tariffPost = tau * c(0, 0, 1, 1))
 round(100 * calcPriceDelta(fringe_tax), 2)
 ```
 
@@ -186,9 +187,10 @@ roles from the original game.
   baseline tariffs, supply `tariffPre`, `cost_basis = "effective"`, and
   `margin_basis = "net_revenue"` when those assumptions match the fit.
 - **Direct calibration and quotas.** To calibrate a trade model directly
-  from quantities without first fitting in `antitrust`, use
-  `trade::model_spec("logit", "bertrand", policy = "tariff")` (supplying
-  `quantities` and `owner`), or set `policy = "quota"` for a quota model.
+  from quantities, first select the model with
+  `spec <- trade::model_spec("logit", "bertrand", policy = "tariff")`.
+  Then pass `spec` to `calibrate_model()` with prices, quantities, margins
+  and owner identifiers. For a quota model, select `policy = "quota"` instead.
 - **Legacy routes and foreign-group proxies.** The older `route = "standard"`
   keeps ownership fixed and reports effective costs (physical costs divided
   by seller retention) in `calcMC()`. Legacy tariff summaries group products

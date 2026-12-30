@@ -43,6 +43,11 @@ they set output and prices adjust to clear the market. We recalibrate
 the second model with the same observations. The quantity vector
 contains units sold, so we multiply unit shares by 100.
 
+Here the legacy constructor `logit_cournot_tariff()` fits the quantity
+game and applies the duty in one call. If you already have a supported
+Cournot fit, `as_trade_fit()` preserves that fit. Promoting the Bertrand
+fit above would keep price competition.
+
 ```{r quantities}
 cournot <- with(b, logit_cournot_tariff(prices = prices,
   quantities = 100 * shares, margins = margins, owner = ownerPre,
@@ -96,6 +101,10 @@ The parameter $k_i$ controls cost curvature. A physical capacity limit
 would instead use `capacitiesPre` or `capacitiesPost`. To give the
 calibration consistent inputs, first solve the untaxed Cournot conditions
 $P-0.25 q_i=q_i/k_i$. Each plant occupies one row in a one-column matrix.
+
+The homogeneous-good constructor `cournot_tariff()` also combines
+calibration and the policy experiment. Here its quantity and tariff
+matrices have one row per plant and one column for the common market.
 
 ```{r plant-cournot}
 n <- 5
