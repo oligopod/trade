@@ -59,15 +59,19 @@ In 2018 the United States imposed duties of 25% on steel and 10% on
 aluminum. The example predicts a 27.1% fall in covered steel imports.
 The US International Trade Commission estimated 23.7%. Domestic prices
 stay fixed in the example because producers charge a constant markup
-over constant costs. The Commission allows domestic supply to respond.
+over constant costs. With the Commission's supply elasticities, the
+predicted drop in covered imports narrows to 25.0% and the domestic
+steel price rises 0.4%. The Commission estimated a 0.86% price increase.
 
 From the fitted 2018 market, cutting the steel duty from 25% to 10%
 raises covered import quantities by 19.90% and reduces domestic
-quantities by 0.90% in the model.
+quantities by 0.90% with fixed producer prices.
 
 [Explore the Section 232 data and calculations](https://oligopod.github.io/trade/reference/section232.html)
 
 [Work through the steel duty cut](https://oligopod.github.io/trade/articles/Reference.html#lower-an-existing-steel-tariff)
+
+[Compare both supply assumptions with the USITC estimates](https://oligopod.github.io/trade/articles/section232-supply.html)
 
 ## Check the results
 
