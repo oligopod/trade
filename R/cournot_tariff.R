@@ -72,11 +72,12 @@
 #'
 #'
 #' n <- 5 #number of firms in market
-#' cap <- rnorm(n,mean = .5, sd = .1)
+#' cap <- c(.5, .4, .45, .55, .6)
 #' int <- 10
 #' slope <- -.25
 #' tariffPre <- tariffPost <- rep(0, n)
-#' tariffPost[1] <- .75
+#' # Convert 75 percent of seller receipts to a fraction of buyer spending.
+#' tariffPost[1] <- tariff_rate(.75)
 #'
 #' B.pre.c = matrix(slope,nrow=n,ncol=n)
 #' diag(B.pre.c) = 2* diag(B.pre.c) - 1/cap

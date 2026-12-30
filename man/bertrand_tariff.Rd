@@ -86,7 +86,13 @@ tau <- .20 * (b$product \%in\% c("OTHER-LITE", "OTHER-REG"))
 result <- with(b, bertrand_tariff(demand = "logit", prices = prices,
   quantities = 100 * shares, margins = margins, owner = ownerPre,
   tariffPost = tau, labels = product))
-100 * calcPriceDelta(result, levels = FALSE)
+# The direct fit estimates that about 40 percent of potential buyers
+# choose no beer. More buyers can leave the market when import prices rise.
+# Miller prices rise about 1 percent, versus 4 percent in the package
+# tutorial that holds the outside share at zero.
+data.frame(brand = b$product, imported = tau > 0,
+           priceChangePct = round(100 * calcPriceDelta(result), 2),
+           row.names = NULL)
 }
 \references{
 \insertRef{Anderson2001}{trade}
