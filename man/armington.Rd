@@ -17,6 +17,22 @@
 \alias{show,Armington-method}
 \alias{checkEquilibrium,Armington-method}
 \alias{checkEquilibrium,TradeFit-method}
+\alias{getParms,Armington-method}
+\alias{calcSlopes,Armington-method}
+\alias{calcDiagnostics,Armington-method}
+\alias{hhi,Armington-method}
+\alias{ownerToVec,Armington-method}
+\alias{ownerToMatrix,Armington-method}
+\alias{getParms,TradeFit-method}
+\alias{calcSlopes,TradeFit-method}
+\alias{calcDiagnostics,TradeFit-method}
+\alias{hhi,TradeFit-method}
+\alias{ownerToVec,TradeFit-method}
+\alias{ownerToMatrix,TradeFit-method}
+\alias{elast,TradeFit-method}
+\alias{diversion,TradeFit-method}
+\alias{plot,Armington,missing-method}
+\alias{plot,TradeFit,missing-method}
 \title{Who absorbs an import duty? Competitive supply with Armington demand}
 \description{
 Buyers choose among sources of a good using constant elasticity of
@@ -68,6 +84,48 @@ marginal cost as a fraction of receipts, or in levels with \code{level = TRUE}.
 buyer prices in columns. \code{elast(result, market = TRUE)} returns
 \code{demandElasticity}.
 }
+\section{Inspecting the model}{
+The following methods work on the calibrated Armington fit and on a
+single simulated step. The fit represents the baseline. On a step,
+\code{pre = TRUE} selects the preceding market and \code{pre = FALSE}
+selects the outcome.
+
+\describe{
+\item{Parameters}{\code{getParms(object, digits = 10, pre = TRUE)} reports
+the supplied elasticities, active CES weights including quality changes,
+and physical marginal costs. Weights use the original expenditure scale.
+\code{calcSlopes(object)} returns a copy with reference spending weights
+recomputed from reference prices and quantities. It keeps the supplied
+elasticities and does not change a policy or solve a new equilibrium.}
+\item{Fit}{\code{calcDiagnostics(object)} reports 100 times one minus
+observed divided by fitted prices, spending shares and quantities for
+the original calibration. Exact fit follows by construction. Margins
+and market elasticity have no independent targets and entrants have no
+original observations, so these comparisons are missing. Use
+\code{checkEquilibrium()} to check clearing and scarcity rents after a
+policy change. Recalibrate saved models from before 0.9.1.9015 to use
+\code{calcDiagnostics()}.}
+\item{Ownership}{\code{ownerToVec()} numbers owners in order of first
+appearance. \code{ownerToMatrix()} marks sources under common ownership.
+Both retain inactive rows. \code{hhi(object, pre = TRUE, revenue = FALSE)}
+aggregates quantity shares by owner, then sums squared percentage shares.
+Use \code{revenue = TRUE} for buyer spending. All demand is allocated to
+modeled sources, so \code{insideonly} has no effect. If sources are country
+groups the index describes concentration across those groups. A change in
+this index alone has no competitive price effect.}
+\item{Demand}{\code{diversion()} reports the units gained by each column
+per unit lost by each row after a small price increase. With
+\code{revenue = TRUE}, it values those units at prevailing prices.
+\code{calcQuantities()} and \code{calcRevenues()} accept
+\code{market = TRUE} for totals. Sum quantities only in common units.}
+\item{Plots}{\code{plot(x, scale = 0.1)} returns a \pkg{ggplot2} graph
+by source. Demand holds other prices fixed. Supply includes duties and
+turns vertical at a binding limit. Points mark equilibria. The fit shows
+the baseline and a simulated step shows both states where active.
+\code{scale} controls the range around each point and must lie strictly
+between zero and one.}
+}
+}
 \section{Changing the market}{
 Use \code{\link{counterfactual}} and \code{\link{add_step}}. Each step
 starts from the preceding equilibrium. Supply full tariff vectors as
@@ -116,8 +174,12 @@ cut <- simulate(fit, counterfactual(duty = c(0, .10, 0)))
 round(100 * (calcQuantities(cut, FALSE) / calcQuantities(cut) - 1), 2)
 round(100 * calcPriceDelta(cut), 2)
 checkEquilibrium(cut)
+getParms(fit, digits = 3)
+if (requireNamespace("ggplot2", quietly = TRUE)) plot(cut)
 
 merger <- counterfactual(ownership = c(Uncovered = "Covered"))
+pooled <- simulate(fit, merger)
+round(c(before = hhi(pooled), after = hhi(pooled, FALSE)))
 proposal <- add_step(merger, costs = c(Uncovered = -.05))
 path <- simulate(fit, add_step(proposal,
   entry = antitrust::entrant("New", .04, 1, supplyElasticity = 8)))

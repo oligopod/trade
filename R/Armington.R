@@ -57,7 +57,8 @@ armington <- function(prices, quantities, substitution, supplyElasticity,
   cost <- p * (1 - tau)
   if (any(!is.finite(cost) | cost <= 0)) stop("Invalid producer prices")
   firms <- .trade_game_normalize_owner(owner, labels, labels, rep(TRUE, n))
-  ref <- list(price = p, quantity = q, weight = p * q / sum(p * q))
+  ref <- list(price = p, quantity = q, weight = p * q / sum(p * q),
+              calibration = list(cost = cost, tariff = tau))
   state <- list(price = p, quantity = q, tariff = tau, cost = cost,
                 owner = firms, quality = rep(1, n), active = rep(TRUE, n),
                 quota = rep(Inf, n), capacity = rep(Inf, n))
@@ -156,8 +157,9 @@ armington <- function(prices, quantities, substitution, supplyElasticity,
   append_value <- function(old, value) stats::setNames(c(old, value), x@labels)
   x@supplyElasticity <- append_value(x@supplyElasticity, e)
   r <- x@reference
-  x@reference <- list(price = append_value(r$price, p), quantity = append_value(r$quantity, q),
-                      weight = append_value(r$weight, w))
+  x@reference$price <- append_value(r$price, p)
+  x@reference$quantity <- append_value(r$quantity, q)
+  x@reference$weight <- append_value(r$weight, w)
   for (stage in c("pre", "post")) {
     z <- slot(x, stage)
     z$price <- append_value(z$price, NA_real_)
@@ -221,12 +223,14 @@ setMethod("calcPrices", "Armington", function(object, pre = TRUE, producer = FAL
   if (producer) z$price * (1 - z$tariff) else z$price
 })
 #' @export
-setMethod("calcQuantities", "Armington", function(object, pre = TRUE) {
-  .arm_state(object, pre)$quantity
+setMethod("calcQuantities", "Armington", function(object, pre = TRUE, market = FALSE) {
+  q <- .arm_state(object, pre)$quantity
+  if (market) sum(q) else q
 })
 #' @export
-setMethod("calcRevenues", "Armington", function(object, pre = TRUE) {
-  stats::setNames(.arm_accounts(object, pre)$gross_revenue, object@labels)
+setMethod("calcRevenues", "Armington", function(object, pre = TRUE, market = FALSE) {
+  values <- stats::setNames(.arm_accounts(object, pre)$gross_revenue, object@labels)
+  if (market) sum(values) else values
 })
 #' @export
 setMethod("calcShares", "Armington", function(object, pre = TRUE, revenue = TRUE) {
@@ -260,7 +264,7 @@ setMethod("elast", "Armington", function(object, pre = TRUE, market = FALSE) {
 #' @export
 setMethod("diversion", "Armington", function(object, pre = TRUE, revenue = FALSE) {
   a <- elast(object, pre)
-  if (revenue) diag(a) <- diag(a) + 1
+  # Value diverted units at prevailing prices, as in antitrust CES.
   shares <- calcShares(object, pre, revenue)
   result <- -t(a) * tcrossprod(1 / shares, shares) / diag(a)
   result[!is.finite(result)] <- NA_real_
