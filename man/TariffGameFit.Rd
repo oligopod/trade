@@ -64,7 +64,7 @@ for the sequential extension point.}
 are rejected.}
 }
 \details{
-\code{calcPriceDelta(object)} compares stored consumer prices against
+\strong{Price comparisons.} \code{calcPriceDelta(object)} compares stored consumer prices against
 the current step's baseline. Multiply by 100 for percentage changes.
 Use \code{levels = TRUE} for differences in currency units. Products
 absent at either stage have missing changes. For \code{market = TRUE}
@@ -75,28 +75,32 @@ With levels, weights are shares of total quantity at the selected stage.
 common ownership and returns \code{NA} for a pure tariff change.
 See \code{\link{as_trade_fit}} for a worked example.
 
-
-Baseline and post costs must be finite and strictly positive in this initial
-percentage-cost adapter. Zero or negative cost states fail explicitly; retain
-those posterior draw identities when reporting simulation failures.
+\strong{Costs and tariffs.} Both baseline and simulated physical costs
+must be finite and positive. For differentiated Bertrand models, the
+standard route reports effective costs and this route reports physical
+costs. Retain the identities of failed draws in posterior summaries.
 Post-policy effective costs are derived as
 \code{cPre * (1 + mcDelta) / (1 - tariffPost)}. Scenarios always start from
 the original fitted baseline, so repeated simulations do not compound tariff
 adjustments. Actual ownership and revenue retention are kept separate.
 Mixed post tariffs are supported except within native second-score bidding
 portfolios. Baseline retention must be compatible with the fitted source.
-Sequential \code{Counterfactual} paths instead advance each solved market
+
+\strong{Sequential changes.} Paths advance each solved market
 before applying the next step. Physical cost shocks compound, omitted tariffs
 persist at their current absolute levels, and exits are cumulative. Paths can
 be resumed using \code{simulate(path, counterfactual(...))}.
 Pass an existing proposal to \code{add_step()} to append its steps. A step's
-optional label can be used with \code{result_at()}. An entrant's
-physical cost is converted to effective cost exactly once. Tariff precedence
+optional label can be used with \code{result_at()}.
+
+\strong{Entry.} An entrant's physical cost is converted to effective cost exactly once. Tariff precedence
 is a simultaneous tariff field, the entrant's tariff extra, then the fit's
 \code{entrant_tariff} default. Entry is implemented only for supported ordinary
 output models, and pre-entry output is zero. A newly entered product can
 receive a named ownership or quality update on the same step. Quality changes
-compound and persist until changed again. Native coordination paths exclude
+compound and persist until changed again.
+
+\strong{Coordination games.} These paths exclude
 quality changes and require
 explicit leader/core roles when ownership changes; native entry, quota policies
 and re-estimation remain unsupported. \code{calcMC()} reports physical costs, while
@@ -116,7 +120,8 @@ source_fit <- antitrust::specify("logit", "bertrand", prices = c(2, 2.2, 2.4),
   ownerPre = c("A", "B", "C"), insideSize = 100,
   parameters = list(alpha = -1.5, meanval = c(3, 2.5, 2)))
 fit <- as_trade_fit(source_fit)
-proposal <- counterfactual(tariff = c(.20, 0, 0), label = "Tariff")
+# A statutory 25 percent duty is 20 percent of the buyer price.
+proposal <- counterfactual(duty = c(.25, 0, 0), label = "Tariff")
 proposal <- add_step(proposal, costs = c(Prod1 = -.05), label = "Lower cost")
 path <- simulate(fit, proposal)
 # Compare both stages with the original prices. A 5 percent cost saving

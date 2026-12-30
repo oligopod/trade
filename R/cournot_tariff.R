@@ -3,7 +3,7 @@
 #' Simulate the effect of tariffs when firms play a cournot quantity setting game and consumer demand is either linear or log-linear
 #'
 
-#' @param prices  A length k vector product prices.
+#' @param prices  A vector of k product prices.
 #' @param quantities An n x k matrix of product quantities. All quantities must either be positive, or if the product is
 #' not produced by a plant, NA
 #' @param margins An n x k matrix of product margins relative to net seller revenue. All margins must either be between 0 and 1, or NA.
@@ -40,12 +40,10 @@
 #'
 #' @details
 #'
-#' Let k denote the number of products and n denote the number of plants. Using price, and quantity, information for all products in each market, as well as
-#' margin information for at least one products in each market, \code{cournot_tariff} is able to recover the
-#' slopes and intercepts of either a Linear or Log-linear demand system. These parameters are then used
-#' to simulate the price effects of a tariff under the assumption that the firms are playing a
-#' homogeneous products simultaneous quantity setting game.
-#'
+#' Each of the n plants chooses how much to supply in each of k product
+#' markets. Plants selling the same good receive a common market price
+#' before duties. The model fits linear or log-linear demand, then solves
+#' for quantities under the new tariff schedule.
 #' An ad valorem tariff rate \eqn{\tau_{ik}} gives plant \eqn{i} a seller
 #' retention of \eqn{1-\tau_{ik}} on product \eqn{k}. Baseline physical
 #' marginal cost is calibrated as \eqn{p_k(1-m_{ik})(1-\tau_{ik})}. At an

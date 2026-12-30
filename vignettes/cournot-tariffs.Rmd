@@ -84,11 +84,6 @@ reflects both conduct and recalibration. With independent information
 on aggregate demand elasticity, `?logit_cournot_tariff` also describes
 how to estimate an outside share.
 
-If a merger changes ownership of the reference product, even a small reference
-share can generate large price changes in this normalized model. Check fitted
-margins, equilibrium diagnostics and sensitivity to the reference product.
-Use a positive outside share only when the market definition supports it.
-
 ## Can domestic plants replace lost imports?
 
 Five independently owned plants supply one good. Plant 1 imports and
@@ -96,28 +91,19 @@ plants 2 through 5 produce domestically. When imports fall, the common
 price rises. How far will domestic suppliers expand if their marginal
 costs rise with output?
 
-Use inverse demand $P=10-0.25Q$ and plant marginal cost $q_i/k_i$.
-The parameter $k_i$ controls cost curvature. A physical capacity limit
-would instead use `capacitiesPre` or `capacitiesPost`. To give the
-calibration consistent inputs, first solve the untaxed Cournot conditions
-$P-0.25 q_i=q_i/k_i$. Each plant occupies one row in a one-column matrix.
-
-The homogeneous-good constructor `cournot_tariff()` also combines
-calibration and the policy experiment. Here its quantity and tariff
-matrices have one row per plant and one column for the common market.
+Demand is $P=10-0.25Q$. Each plant’s marginal cost is $q_i/k_i$.
+A larger $k_i$ means a flatter cost curve. Before the tariff, each
+plant supplies $q_i=P/(0.25+1/k_i)$. Adding those quantities gives
+the market price below. Rows identify plants and the single column
+represents the common product.
 
 ```{r plant-cournot}
-n <- 5
-capacity_parameter <- c(.4, .45, .5, .55, .6)
-intercept <- 10
-slope <- -.25
-# Each row is one plant's output condition: foc %*% q0 = -intercept.
-foc <- matrix(slope, n, n)
-diag(foc) <- 2 * slope - 1 / capacity_parameter
-q0 <- as.numeric(solve(foc, rep(-intercept, n)))
-p0 <- intercept + slope * sum(q0)
-mc0 <- q0 / capacity_parameter
-margin0 <- 1 - mc0 / p0
+k <- c(.4, .45, .5, .55, .6)
+n <- length(k)
+response <- 1 / (.25 + 1 / k)
+p0 <- 10 / (1 + .25 * sum(response))
+q0 <- p0 * response
+margin0 <- 1 - (q0 / k) / p0
 plant_tariff <- matrix(c(tariff_rate(.25), rep(0, n - 1)), ncol = 1)
 plant <- cournot_tariff(prices = p0, quantities = matrix(q0, ncol = 1),
   margins = matrix(margin0, ncol = 1), owner = diag(n),

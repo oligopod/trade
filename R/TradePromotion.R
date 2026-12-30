@@ -27,13 +27,11 @@
 #' @return A \code{\link{TariffGameFit}} for accounting or a \code{TradeFit}
 #' for standard promotion, including quotas.
 #' @details
-#' For ordinary fits the demand, conduct and variant must match entries in
-#' both packages' \code{supportedModels()} registries, under the requested
-#' trade policy. Source parameters, fitted model slots, integration state,
-#' ownership, and baseline equilibrium are preserved. Post-policy slots are
-#' initialized to the source baseline; use \code{simulate()} to solve a
-#' subsequent policy change.
-#'
+#' Use \code{supportedModels()} to check the available routes. A tariff
+#' fit uses accounting by default where supported. Choose it to change
+#' ownership and tariffs together or to separate physical costs, seller
+#' receipts and tariff revenue. Use the standard route for quotas or
+#' legacy policy models. The original fit stays unchanged.
 #' Tariffs use a product vector except for Linear and LogLin Cournot models,
 #' which require a plant-by-product matrix matching the fitted quantities.
 #' A numeric scalar expands to the required dimensions. Product tariffs must
@@ -46,30 +44,17 @@
 #' copied baseline for a product with positive fitted output and is rejected.
 #' Unsupported or irrelevant policy arguments are rejected.
 #'
-#' Output Logit and CES Bertrand, Cournot and monopolistic competition
-#' games, standard output Logit second-score auctions and supported
-#' coordination games use accounting by default. This allows ownership
-#' and tariff changes in the same proposal. Costs must be positive and
-#' firms must own their products outright. Auctions require uniform
-#' retention within each active bidder. Invalid inputs are rejected
-#' without changing routes. Check \code{\link{supportedModels}} for coverage.
+#' Accounting requires positive costs and outright ownership. An auction
+#' bidder must face the same tariff across its active products. With nonzero
+#' baseline tariffs, set \code{cost_basis = "effective"} and
+#' \code{margin_basis = "net_revenue"}. Relative to the original fit, the
+#' fraction of the buyer price retained by sellers may change only by a
+#' common factor within each active strategic firm.
 #'
-#' With zero initial tariffs, call \code{as_trade_fit(fit)}. With nonzero
-#' initial tariffs, accounting requires \code{cost_basis = "effective"} and
-#' \code{margin_basis = "net_revenue"}. Relative to saved source retention,
-#' baseline retention may change only by a constant within each active
-#' strategic firm. A tariff is a fraction of the buyer price.
-#' For differentiated Bertrand games, \code{calcMC()} on a standard tariff
-#' simulation gives effective costs. On the accounting route it gives
-#' physical costs. Use \code{tariff_accounts()} to see both. Convert statutory
-#' duties once with \code{tariff_rate()} before supplying policy values.
-#'
-#' Both routes support \code{calcPriceDelta()} on the simulated result.
-#' Only accounting supports ownership changes, \code{\link{tariff_accounts}}
-#' and \code{\link{tariff_welfare}}. Use the standard route for the original
-#' policy wrappers, including their quality changes where supported.
-#' For quotas use \code{policy = "quota"} on the original fitted market.
-#' A post-policy limit of 0.8 permits sales of 80 percent of baseline output.
+#' Use \code{tariff_rate(.25)} to express a 25 percent duty as a buyer-price
+#' fraction of 0.20. For a new policy, \code{counterfactual(duty = ...)}
+#' accepts statutory rates directly. See \code{\link{TariffGameFit}} for
+#' sequential changes and \code{\link{tariff_accounts}} for both cost measures.
 #' @examples
 #' b <- antitrust::beer
 #' imports <- b$product %in% c("OTHER-LITE", "OTHER-REG")

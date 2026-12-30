@@ -27,7 +27,7 @@ bertrand_quota(
 \arguments{
 \item{demand}{A character vector indicating which demand system to use. Currently allows logit (default).}
 
-\item{prices}{A length k vector product prices. Default is missing, in which case demand intercepts are not calibrated.}
+\item{prices}{A vector of k product prices. Default is missing, in which case demand intercepts are not calibrated.}
 
 \item{quantities}{A length k vector of product quantities.}
 
@@ -35,7 +35,7 @@ bertrand_quota(
 
 \item{owner}{Required. EITHER a vector of length k whose values indicate which firm produced a product before the quota OR a k x k matrix of pre-quota ownership shares.}
 
-\item{mktElast}{A negative number equal to the industry baseline price elasticity. Default is NA .}
+\item{mktElast}{A negative number equal to the industry baseline price elasticity. Default is NA.}
 
 \item{diversions}{A k x k matrix of diversion ratios with diagonal elements equal to -1. Default is missing, in which case diversion according to revenue share is assumed.}
 
@@ -72,14 +72,10 @@ Quota fractions must be non-negative. Both \code{NA} and
 \code{Inf} indicate an unlimited quota. Zero represents a binding limit
 of zero units.
 
-Let k denote the number of products produced by all firms.
-Using price, and quantity, information for all products
-in each market, as well as margin information for at least
-one product in each market, \code{bertrand_quota} is able to
-recover the slopes and intercepts of the Logit, demand
-system. These parameters are then used to simulate the price
-effects of a quota under the assumption that the firms are playing a
-simultaneous price setting game.
+Firms set prices simultaneously under Logit demand. The baseline uses
+prices, quantities and observed margins to fit demand. A quota limits
+the quantity a supplier may sell. A limit above the quantity it would
+sell without the quota has no effect on its own.
 }
 \examples{
 b <- antitrust::beer

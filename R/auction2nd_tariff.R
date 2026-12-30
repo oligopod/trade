@@ -3,12 +3,12 @@
 #' Simulate the effect of tariffs when firms play a second score procurement auction game and consumer demand is Logit.
 #'
 #' @param demand A character vector indicating which demand system to use. Currently allows logit (default).
-#' @param prices  A length k vector product prices.
+#' @param prices  A vector of k product prices.
 #' @param quantities A length k vector of product quantities.
 #' @param margins A length k vector of product margins. All margins must be in \strong{levels} (not w.r.t to price), or NA.
 #' @param owner Required. EITHER a vector of length k whose values indicate which firm produced a product before the tariff OR a k x k matrix of pre-tariff ownership shares.
 #' @param diversions  A k x k matrix of diversion ratios with diagonal elements equal to -1. Default is missing, in which case diversion according to revenue share is assumed.
-#' @param mktElast A negative number equal to the industry baseline price elasticity. Default is NA .
+#' @param mktElast A negative number equal to the industry baseline price elasticity. Default is NA.
 #' @param tariffPre  A vector of length k where each element equals the \strong{current} \emph{ad valorem} tariff
 #' (expressed as a proportion of the consumer price) imposed on each product. Default is 0, which assumes no tariff.
 #' @param tariffPost  A vector of length k where each element equals the \strong{new}  \emph{ad valorem} tariff
@@ -23,15 +23,8 @@
 #'
 #' @details
 #'
-#' Let k denote the number of products produced by all firms.
-#' Using price, and quantity, information for all products
-#'in each market, as well as margin information for at least
-#' one product in each market, \code{auction2nd_tariff} is able to
-#' recover the slopes and intercepts of a Logit demand system.
-#' These parameters are then used to simulate the price
-#' effects of an \emph{ad valorem} tariff under the assumption that the firms are playing a
-#' 2nd score auction.
-#'
+#' The model fits Logit demand from prices, quantities and observed margins.
+#' It then solves for the effect of a tariff in a second-score auction.
 #' Native one-offer-per-firm bidding and product-choice rules are preserved.
 #' Tariffs must be uniform within each firm's active product portfolio.
 #' Mixed-tariff portfolios are rejected pending a separate bidding-equilibrium
@@ -44,7 +37,7 @@
 #' @examples
 #' b <- antitrust::beer
 #' # Treat the two OTHER categories as imports under a statutory 25 percent duty.
-#' tau <- .20 * (b$product %in% c("OTHER-LITE", "OTHER-REG"))
+#' tau <- tariff_rate(.25) * (b$product %in% c("OTHER-LITE", "OTHER-REG"))
 #' # Illustrate win frequencies and conditional dollar margins using beer inputs.
 #' result <- with(b, auction2nd_tariff(demand = "logit", prices = prices,
 #'   quantities = 100 * shares, margins = margins * prices, owner = ownerPre,

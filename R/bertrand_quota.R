@@ -3,12 +3,12 @@
 #' Simulate the effect of quotas when firms play a Bertrand pricing game and consumer demand is Logit.
 #'
 #' @param demand A character vector indicating which demand system to use. Currently allows logit (default).
-#' @param prices  A length k vector product prices. Default is missing, in which case demand intercepts are not calibrated.
+#' @param prices  A vector of k product prices. Default is missing, in which case demand intercepts are not calibrated.
 #' @param quantities A length k vector of product quantities.
 #' @param margins A length k vector of product margins. All margins must be between 0 and 1, or NA.
 #' @param owner Required. EITHER a vector of length k whose values indicate which firm produced a product before the quota OR a k x k matrix of pre-quota ownership shares.
 #' @param diversions  A k x k matrix of diversion ratios with diagonal elements equal to -1. Default is missing, in which case diversion according to revenue share is assumed.
-#' @param mktElast A negative number equal to the industry baseline price elasticity. Default is NA .
+#' @param mktElast A negative number equal to the industry baseline price elasticity. Default is NA.
 #' @param quotaPre  A vector of length k where each element equals the \strong{current}  quota (expressed as a proportion of baseline quantities)
 #'                  imposed on each product. Default is Inf, which assumes no quota.
 #' @param quotaPost  A vector of length k where each element equals the \strong{new}  quota
@@ -27,17 +27,10 @@
 #'
 #' @details
 #'
-#' Let k denote the number of products produced by all firms.
-#' Using price, and quantity, information for all products
-#'in each market, as well as margin information for at least
-#' one product in each market, \code{bertrand_quota} is able to
-#' recover the slopes and intercepts of the Logit, demand
-#' system. These parameters are then used to simulate the price
-#' effects of a quota under the assumption that the firms are playing a
-#' simultaneous price setting game.
-#'
-#'
-#'
+#' Firms set prices simultaneously under Logit demand. The baseline uses
+#' prices, quantities and observed margins to fit demand. A quota limits
+#' the quantity a supplier may sell. A limit above the quantity it would
+#' sell without the quota has no effect on its own.
 #' @return \code{bertrand_quota} returns an instance of class \code{\linkS4class{QuotaLogit}}.
 #' @references \insertRef{Froeb2003}{trade}
 #' @examples

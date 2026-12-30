@@ -111,7 +111,8 @@ specify(demand, conduct = NULL, prices, parameters,
 \examples{
 fit <- calibrate("logit", "bertrand", prices = c(2, 2.2, 2.4),
   quantities = c(30, 25, 20), margins = c(.30, .26, .23), owner = c("A", "B", "C"))
-result <- simulate(fit, tariffPost = c(.20, 0, 0))
+# A statutory 25 percent duty on the first product.
+result <- simulate(fit, counterfactual(duty = c(.25, 0, 0)))
 # Only Prod1 faces the duty. Its price rises by about 15 percent.
 data.frame(product = names(calcPrices(fit)), before = calcPrices(fit),
   after = round(calcPrices(result, pre = FALSE), 3),

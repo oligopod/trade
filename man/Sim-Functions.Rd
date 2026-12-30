@@ -143,7 +143,7 @@ If demand equals \sQuote{CES}  then
 \examples{
 b <- antitrust::beer
 # Treat the two OTHER categories as imports under a statutory 25 percent duty.
-tau <- .20 * (b$product \%in\% c("OTHER-LITE", "OTHER-REG"))
+tau <- tariff_rate(.25) * (b$product \%in\% c("OTHER-LITE", "OTHER-REG"))
 # Supplied Logit utilities with Bud as the reference product.
 parms <- list(alpha = -48.0457,
   meanval = c(0, .4149233, 1.1899885, .8252482, .1460183, 1.4865730))

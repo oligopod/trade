@@ -3,28 +3,24 @@
 #' Simulate the effect of tariffs when firms play a Monopolistic Competition game and consumer demand is either Logit or CES
 #'
 #' @param demand A character vector indicating which demand system to use. Currently allows ``logit" or ``ces" .
-#' @param prices  A length k vector product prices. Default is missing, in which case demand intercepts are not calibrated.
+#' @param prices  A vector of k product prices. Default is missing, in which case demand intercepts are not calibrated.
 #' @param quantities A length k vector of product quantities.
 #' @param margins A length k vector of product margins. All margins must be between 0 and 1, or NA.
-#' @param mktElast A negative number no greater than -1 equal to the industry pre-tariff price elasticity. Default is NA .
+#' @param mktElast A negative number no greater than -1 equal to the industry pre-tariff price elasticity. Default is NA.
 #' @param mktSize  A positive number equal to the industry pre-tariff market size. Market size equals total quantity sold,\emph{including sales to the outside good}.
 #' @param tariffPre  A vector of length k where each element equals the \strong{current} \emph{ad valorem} tariff
 #' (expressed as a proportion of the consumer price) imposed on each product. Default is 0, which assumes no tariff.
 #' @param tariffPost  A vector of length k where each element equals the \strong{new}  \emph{ad valorem} tariff
 #' (expressed as a proportion of the consumer price) imposed on each product. Default is 0, which assumes no tariff.
-#' @param priceOutside price of the outside good. Default 0 for logit and 1 for ces. Not used for aids.
+#' @param priceOutside price of the outside good. Default 0 for Logit and 1 for CES.
 #' @param labels A k-length vector of labels.
 #'
 #' @details
 #'
-#' Let k denote the number of products produced by all firms.
-#' Using price, and quantity, information for all products
-#'in each market, as well as margin information for at least
-#' one product in each market, \code{monopolistic_competition_tariff} is able to
-#' recover the slopes and intercepts of a Logit or CES demand
-#' system. These parameters are then used to simulate the price
-#' effects of an \emph{ad valorem} tariff under the assumption that the firms are playing a monopolistically competitive pricing game
-#'
+#' Prices, quantities and margins identify the inputs for the Logit or CES
+#' demand model. Each firm takes the aggregate price index as given when
+#' setting its price. The example compares the prices buyers pay before
+#' and after a duty on two imported products.
 #' @seealso \code{\link{bertrand_tariff}} to simulate the effects of a tariff under a Bertrand pricing game.
 #'
 #'
@@ -35,7 +31,7 @@
 #' @examples
 #' b <- antitrust::beer
 #' # Treat the two OTHER categories as imports under a statutory 25 percent duty.
-#' tau <- .20 * (b$product %in% c("OTHER-LITE", "OTHER-REG"))
+#' tau <- tariff_rate(.25) * (b$product %in% c("OTHER-LITE", "OTHER-REG"))
 #' price_change <- function(model) {
 #'   result <- with(b, monopolistic_competition_tariff(demand = model,
 #'     prices = prices, quantities = 100 * shares, margins = margins,

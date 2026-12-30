@@ -27,7 +27,7 @@ bertrand_tariff(
 \arguments{
 \item{demand}{A character vector indicating which demand system to use. Currently allows logit (default), ces, or aids.}
 
-\item{prices}{A length k vector product prices. Default is missing, in which case demand intercepts are not calibrated.}
+\item{prices}{A vector of k product prices. Default is missing, in which case demand intercepts are not calibrated.}
 
 \item{quantities}{A length k vector of product quantities.}
 
@@ -35,7 +35,7 @@ bertrand_tariff(
 
 \item{owner}{Required. EITHER a vector of length k whose values indicate which firm produced a product before the tariff OR a k x k matrix of pre-tariff ownership shares.}
 
-\item{mktElast}{A negative number equal to the industry baseline price elasticity. Default is NA .}
+\item{mktElast}{A negative number equal to the industry baseline price elasticity. Default is NA.}
 
 \item{diversions}{A k x k matrix of diversion ratios with diagonal elements equal to -1. Default is missing, in which case diversion according to revenue share is assumed.}
 
@@ -70,19 +70,24 @@ the default is prices.}
 Simulate the effect of tariffs when firms play a Bertrand pricing game and consumer demand is either Logit, CES, or AIDS
 }
 \details{
-Let k denote the number of products produced by all firms.
-Using price, and quantity, information for all products
-in each market, as well as margin information for at least
-one product in each market, \code{bertrand_tariff} is able to
-recover the slopes and intercepts of either a Logit, CES, or AIDS demand
-system. These parameters are then used to simulate the price
-effects of an \emph{ad valorem} tariff under the assumption that the firms are playing a
-simultaneous price setting game.
+Firms set prices simultaneously. The model uses prices, quantities and
+observed margins to infer how buyers respond to a price increase.
+
+In the Logit beer example, quantities measure purchases among beer buyers.
+They tell us how sales are split across beers, but leave the number of
+potential buyers unknown. The calibration fits price sensitivity and the
+share buying no beer jointly to the observed margins. The estimated
+outside share is about 40 percent. Buyers can respond to a tariff by
+buying no beer. Domestic sales rise less here than in the
+\href{https://oligopod.github.io/trade/articles/Reference.html}{fixed-market example}
+where everyone buys beer. The fits also differ in price sensitivity
+and inferred costs, so this comparison cannot isolate the effect of
+the outside option.
 }
 \examples{
 b <- antitrust::beer
 # Treat the two OTHER categories as imports under a statutory 25 percent duty.
-tau <- .20 * (b$product \%in\% c("OTHER-LITE", "OTHER-REG"))
+tau <- tariff_rate(.25) * (b$product \%in\% c("OTHER-LITE", "OTHER-REG"))
 result <- with(b, bertrand_tariff(demand = "logit", prices = prices,
   quantities = 100 * shares, margins = margins, owner = ownerPre,
   tariffPost = tau, labels = product))

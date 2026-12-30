@@ -1,15 +1,12 @@
 #'@title S4 classes to model tariffs
 #'@import antitrust
 #'@import methods
-#'@description Extend classes from the \pkg{antitrust} package to accomodate tariffs.
-#'@slot tariffPre For TariffCournot, a matrix containing  \strong{current} plant-level (rows) AND product-level (columns) tariffs.
-#'Default is a matrix of 0s.  For all other classes,  a vector containg \strong{current} product-level  tariffs.
-#'\emph{ad valorem} taxes are expressed as a proportion of the consumer price.
-#'Default is a vector of 0s.
-#'@slot tariffPost a For TariffCournot, a matrix containing  \strong{new} plant-level (rows) AND product-level (columns) tariffs.
-#'Default is a matrix of 0s.  For all other classes,   a vector containing \strong{new} product-level  tariffs.
-#'\emph{ad valorem} taxes are expressed as a proportion of the consumer price.
-#'Default is a vector of 0s.
+#' @description Extend classes from \pkg{antitrust} to include tariffs.
+#' @slot tariffPre Baseline tariff fractions of buyer prices. For TariffCournot,
+#'   rows identify plants and columns identify products. Other classes use
+#'   a product vector. The default is zero for every entry.
+#' @slot tariffPost New tariff fractions in the same units and shape as
+#'   \code{tariffPre}. The default is zero for every entry.
 #'@name Tariff-classes
 NULL
 

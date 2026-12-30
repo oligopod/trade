@@ -135,7 +135,7 @@ differentiated products with Logit demand.
 \examples{
 b <- antitrust::beer
 # Treat the two OTHER categories as imports under a statutory 25 percent duty.
-tau <- .20 * (b$product \%in\% c("OTHER-LITE", "OTHER-REG"))
+tau <- tariff_rate(.25) * (b$product \%in\% c("OTHER-LITE", "OTHER-REG"))
 result <- with(b, logit_cournot_tariff(prices = prices,
   quantities = 100 * shares, margins = margins, owner = ownerPre,
   tariffPost = tau, labels = product))
