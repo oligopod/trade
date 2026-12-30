@@ -397,7 +397,8 @@ specify <- function(demand, conduct = NULL, prices, parameters,
                message = "", row.names = NULL)
   }
   checks <- row(ifelse(active, "budget_share_foc", "exit_share"), residual)
-  checks <- rbind(checks, row("share_feasibility", pmin(s, 0)))
+  checks <- rbind(checks, row("share_feasibility", pmin(s, 0)),
+                  row("adding_up", sum(s) - 1, NA_character_))
   if (any(observed)) {
     gap <- price[observed] / object@prices[observed] - (1 + delta[observed])
     checks <- rbind(checks, row("price_ratio", gap, object@labels[observed]))
@@ -502,6 +503,14 @@ setMethod("checkEquilibrium", "TariffAIDS",
   plant <- is(model, "TariffCournot")
   n <- if (plant) ncol(model@productsPre) else length(model@shares)
   labels <- if (plant) model@labels[[2L]] else .trade_slot(model, "labels")
+  if (!is.null(bargpowerPost)) {
+    if (!is.numeric(bargpowerPost) || !is.null(dim(bargpowerPost)) ||
+        length(bargpowerPost) != n || any(!is.finite(bargpowerPost)) ||
+        any(bargpowerPost < 0 | bargpowerPost > 1))
+      stop("'bargpowerPost' requires one bargaining power in [0, 1] per product")
+    if (spec$demand == "blp" && any(bargpowerPost == 1))
+      stop("BLP bargaining power must be strictly below one")
+  }
   current_subset <- .trade_slot(model, "subset", rep(TRUE, n))
   if (length(current_subset) != n) current_subset <- rep(TRUE, n)
   if (!is.null(exit)) {
@@ -566,7 +575,8 @@ setMethod("checkEquilibrium", "TariffAIDS",
     result <- .trade_simulate_step(
       fit, state,
       tariffPost = changes$tariff, quotaPost = changes$quota,
-      exit = changes$exit, isMax = isMax, arguments = step_arguments
+      exit = changes$exit, bargpowerPost = changes$bargaining,
+      isMax = isMax, arguments = step_arguments
     )
     results[[i]] <- result
     state <- result

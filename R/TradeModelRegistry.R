@@ -365,7 +365,7 @@ supportedModels <- function() {
     costs = FALSE,
     exit = entry$exit,
     capacity = entry$class == "TariffCournot",
-    bargaining = FALSE,
+    bargaining = spec$conduct == "bargaining",
     leader = FALSE,
     core = FALSE,
     products = entry$class == "TariffCournot",

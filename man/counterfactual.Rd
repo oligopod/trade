@@ -41,7 +41,7 @@ duty-free entries.}
 
 \item{quota}{A post-counterfactual quota vector.}
 
-\item{bargaining}{Bargaining-parameter changes, unsupported unless registered.}
+\item{bargaining}{For bargaining models, one post-policy bargaining power per product. Values must lie between zero and one, with one excluded in BLP.}
 
 \item{leader}{Post-change leader firm IDs for Stackelberg models. Supply the new IDs when ownership changes.}
 

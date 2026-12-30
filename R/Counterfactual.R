@@ -28,7 +28,7 @@
 #'   (about 11.11%). Supply either `tariff` or `duty`. Use zero for
 #'   duty-free entries.
 #' @param quota A post-counterfactual quota vector.
-#' @param bargaining Bargaining-parameter changes, unsupported unless registered.
+#' @param bargaining For bargaining models, one post-policy bargaining power per product. Values must lie between zero and one, with one excluded in BLP.
 #' @param leader Post-change leader firm IDs for Stackelberg models. Supply the new IDs when ownership changes.
 #' @param products For plant Cournot, a logical matrix of plants by products. FALSE suspends production at that plant. TRUE cannot restore an exited product.
 #' @param quality A named numeric vector of proportional attractiveness

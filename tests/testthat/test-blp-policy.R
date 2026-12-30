@@ -58,3 +58,24 @@ test_that("BLP tariff comparisons preserve the baseline and value post-policy fl
     }
   }
 })
+
+test_that("input BLP comparison values the buyer's marginal surplus", {
+  p <- c(1, 1.2, 1.4)
+  shares <- c(.1, .2, .3)
+  fit <- specify(
+    "blp", "bertrand", prices = p, shares = shares, s0 = .4,
+    parameters = list(alphaMean = 1.5, sigma = 0, meanval = log(shares / .4) - 1.5 * p),
+    owner = LETTERS[1:3], labels = letters[1:3], insideSize = 60,
+    integration = "provided", draws = c(-1, 1), integrationWeights = c(.5, .5),
+    output = FALSE
+  )
+  result <- simulate(fit, tariffPost = numeric(3))
+  products <- compare(result, market = FALSE, outcomes = c("price", "profit", "margin"))
+  # Single-product monopsonists pay a markdown of 1 / (alpha * (1 - share)).
+  markdown <- 1 / (1.5 * (1 - shares))
+  expected <- c(p, 100 * shares * markdown, markdown / p)
+  expect_equal(products$pre, expected, tolerance = 1e-6)
+  expect_equal(products$post, expected, tolerance = 1e-6)
+  expect_true(all(products$unit[products$outcome == "price"] == "input price"))
+  expect_true(is.na(compare(result, outcomes = "consumer_welfare")$delta))
+})
