@@ -5,7 +5,8 @@
 #' @param demand A character vector indicating which demand system to use. Currently allows logit (default) or ces.
 #' @param prices  A length k vector product prices.
 #' @param shares A length k vector of product shares. Values must be between 0 and 1.
-#' @param margins A length k vector of product margins. All margins must be in \strong{levels} (not w.r.t to price), or NA.
+#' @param margins A length-k vector of margins as fractions of product prices.
+#'   A margin of 0.20 means 20 percent. Use NA for a missing margin.
 #' @param owner Required. EITHER a vector of length k whose values indicate which firm produced a product before the tariff OR a k x k matrix of pre-tariff ownership shares.
 #' @param diversions  A k x k matrix of diversion ratios with diagonal elements equal to -1. Default is missing, in which case diversion according to revenue share is assumed.
 #' @param mktElast A negative number equal to the industry baseline price elasticity. Default is NA .
@@ -34,26 +35,25 @@
 #'
 #' @details
 #'
-#' Let k denote the number of products produced by all firms.
-#' Using price, and quantity, information for all products
-#' in each market, as well as margin information for at least
-#' one products in each market, \code{bargaining_tariff} is able to
-#' recover the slopes and intercepts of a Logit or CES demand
-#' system. These parameters are then used to simulate the price
-#' effects of an \emph{ad valorem} tariff under the assumption that the firms are playing a
-#' Nash Bargaining game.
-#' Tariffs affect seller revenue through retention rates \eqn{1-\tau}; the
-#' ownership matrices continue to represent the firms' actual ownership shares.
+#' The model uses prices and shares for every product and a margin for at
+#' least one product to fit Logit or CES demand. It then solves for the
+#' prices buyers and sellers negotiate under the new tariff. Sellers retain
+#' a fraction \eqn{1-\tau} of the buyer price. Ownership stays fixed.
 #'
 #' @seealso \code{\link{bertrand_tariff}} to simulate the effects of a tariff under a Bertrand pricing game and \code{\link{monopolistic_competition_tariff}} to simulate the effects of a tariff under monopolistic competition.
 #'
 #' @return \code{bargaining_tariff} returns an instance of class \code{\linkS4class{TariffBargainingLogit}} or \code{\linkS4class{TariffBargainingCES}}
 #' @references \insertRef{Anderson2001}{trade}
 #' @examples
+#' # The duty on A is 10 percent of the price the buyer pays.
+#' products <- c("A", "B", "C")
 #' result <- bargaining_tariff("logit", prices = c(2, 2.2, 2.4),
 #'   shares = c(.30, .25, .20), margins = c(.22, .20, .18),
-#'   owner = c("A", "B", "C"), insideSize = 75, tariffPost = c(.10, 0, 0))
-#' 100 * calcPriceDelta(result)
+#'   owner = products, labels = products, insideSize = 75, tariffPost = c(.10, 0, 0))
+#' # A's buyer pays 7.65 percent more. The seller keeps only 90 percent
+#' # of that new price, so its receipts per unit fall.
+#' data.frame(product = products, priceChangePct = round(100 * calcPriceDelta(result), 2),
+#'   row.names = NULL)
 #' @export
 
 bargaining_tariff <- function(

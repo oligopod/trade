@@ -119,5 +119,13 @@ fit <- as_trade_fit(source_fit)
 proposal <- counterfactual(tariff = c(.20, 0, 0), label = "Tariff")
 proposal <- add_step(proposal, costs = c(Prod1 = -.05), label = "Lower cost")
 path <- simulate(fit, proposal)
-calcPrices(result_at(path, "Lower cost"), pre = FALSE)
+# Compare both stages with the original prices. A 5 percent cost saving
+# on Prod1 offsets only part of the tariff's effect on its price.
+before <- calcPrices(fit)
+change <- function(step) {
+  prices <- calcPrices(result_at(path, step), pre = FALSE)
+  round(100 * (prices / before - 1), 2)
+}
+data.frame(product = tariff_accounts(fit)$product, tariffPct = change("Tariff"),
+  tariffAndSavingPct = change("Lower cost"), row.names = NULL)
 }

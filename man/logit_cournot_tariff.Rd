@@ -139,5 +139,8 @@ tau <- .20 * (b$product \%in\% c("OTHER-LITE", "OTHER-REG"))
 result <- with(b, logit_cournot_tariff(prices = prices,
   quantities = 100 * shares, margins = margins, owner = ownerPre,
   tariffPost = tau, labels = product))
-100 * calcPriceDelta(result, levels = FALSE)
+# Import prices rise about 10 and 5 percent. Domestic prices stay fixed
+# in this Logit fit with BUD as the reference and no outside share.
+data.frame(brand = b$product, imported = tau > 0,
+  priceChangePct = round(100 * calcPriceDelta(result), 2), row.names = NULL)
 }

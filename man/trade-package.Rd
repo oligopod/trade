@@ -19,9 +19,10 @@ price. The resulting \code{\link{TariffGameFit}} supports price changes,
 \code{\link{tariff_accounts}} and \code{\link{tariff_welfare}}.
 
 For direct constructors, supply margins as proportions between zero and one
-to \code{bertrand_tariff()}, \code{cournot_tariff()}, \code{logit_cournot_tariff()}
-and \code{monopolistic_competition_tariff()}. Use level margins in currency
-per unit for \code{auction2nd_tariff()} and \code{bargaining_tariff()}.
+to \code{bertrand_tariff()}, \code{bargaining_tariff()}, \code{cournot_tariff()},
+\code{logit_cournot_tariff()} and \code{monopolistic_competition_tariff()}.
+For \code{auction2nd_tariff()}, use margins in currency per unit conditional
+on winning.
 
 To impose a quota on the same fitted Logit market use
 \code{as_trade_fit(fit, policy = "quota")} and pass output limits as
@@ -38,7 +39,9 @@ fit <- with(b, antitrust::calibrate("logit", "bertrand", prices = prices,
 duty <- as_trade_fit(fit)
 tau <- tariff_rate(.25)
 taxed <- simulate(duty, tariffPost = tau * imports)
-100 * calcPriceDelta(taxed)
+# Both Miller products gain demand as imports become more expensive.
+data.frame(brand = b$product, imported = imports,
+  priceChangePct = round(100 * calcPriceDelta(taxed), 2), row.names = NULL)
 }
 \seealso{\code{\link{as_trade_fit}}, \code{\link{counterfactual}},
 \code{\link{bertrand_quota}}, \code{\link{cournot_tariff}}}

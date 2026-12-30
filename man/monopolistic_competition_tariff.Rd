@@ -59,12 +59,17 @@ effects of an \emph{ad valorem} tariff under the assumption that the firms are p
 b <- antitrust::beer
 # Treat the two OTHER categories as imports under a statutory 25 percent duty.
 tau <- .20 * (b$product \%in\% c("OTHER-LITE", "OTHER-REG"))
-for (model in c("logit", "ces")) {
+price_change <- function(model) {
   result <- with(b, monopolistic_competition_tariff(demand = model,
     prices = prices, quantities = 100 * shares, margins = margins,
     tariffPost = tau, labels = product))
-  print(100 * calcPriceDelta(result))
+  round(100 * calcPriceDelta(result), 2)
 }
+# CES keeps the proportional markup fixed, so buyers pay the full duty.
+# Logit keeps the dollar markup fixed, so import prices rise by less.
+data.frame(brand = b$product, imported = tau > 0,
+  logitPricePct = price_change("logit"), cesPricePct = price_change("ces"),
+  row.names = NULL)
 }
 \references{
 \insertRef{Anderson2001}{trade}

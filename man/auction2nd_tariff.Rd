@@ -85,7 +85,11 @@ tau <- .20 * (b$product \%in\% c("OTHER-LITE", "OTHER-REG"))
 result <- with(b, auction2nd_tariff(demand = "logit", prices = prices,
   quantities = 100 * shares, margins = margins * prices, owner = ownerPre,
   tariffPost = tau, labels = product))
-100 * calcPriceDelta(result, levels = FALSE)
+# The outside-share warning means the fit treats every auction as awarded.
+# It uses the largest category as the reference. Even untaxed sellers
+# can receive higher payments when imports become less competitive.
+data.frame(brand = b$product, imported = tau > 0,
+  paymentChangePct = round(100 * calcPriceDelta(result), 2), row.names = NULL)
 }
 \references{
 \insertRef{Anderson2001}{trade}

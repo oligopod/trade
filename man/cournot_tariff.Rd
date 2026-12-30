@@ -147,8 +147,10 @@ result.c <- cournot_tariff(prices = price.pre.c,quantities = as.matrix(quantity.
                     tariffPre =  as.matrix(tariffPre),
                     tariffPost = as.matrix(tariffPost))
 
-summary(result.c, market = TRUE)         # summarize tariff (high-level)
-summary(result.c, market = FALSE)         # summarize tariff (detailed)
+# Plant 1 cuts output by about 35 percent. The other plants expand
+# by about 9 percent each, replacing only part of that loss.
+# Buyers pay a common price about 3 percent higher.
+summary(result.c, market = FALSE)
 
 }
 \references{

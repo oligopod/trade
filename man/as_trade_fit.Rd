@@ -105,9 +105,14 @@ fit <- with(b, antitrust::calibrate("logit", "bertrand", prices = prices,
 duty <- as_trade_fit(fit)
 tau <- tariff_rate(.25)
 taxed <- simulate(duty, tariffPost = tau * imports)
-100 * calcPriceDelta(taxed)
-# Compare the same tariff with and without Miller acquiring BUD.
+# First measure the tariff relative to no duty. Then ask what Miller
+# acquiring BUD adds to prices when the duty is already in place.
 merged <- simulate(duty, counterfactual(ownership = c(BUD = "MILLER"),
                                        tariff = tau * imports))
-calcPrices(merged, FALSE) - calcPrices(taxed, FALSE)
+# The tariff raises BUD's price by less than 1 percent. Acquiring BUD
+# then raises its price by another 29 percent relative to the tariff alone.
+extra <- calcPrices(merged, FALSE) / calcPrices(taxed, FALSE) - 1
+data.frame(brand = b$product,
+  tariffPct = round(100 * calcPriceDelta(taxed), 2),
+  mergerGivenTariffPct = round(100 * extra, 2), row.names = NULL)
 }

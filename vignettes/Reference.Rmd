@@ -40,8 +40,8 @@ fit <- with(b, antitrust::calibrate("logit", "bertrand", prices = prices,
 ```
 
 We scale sales to 100 units. Because the unit shares sum to one, buyers can
-switch beers but cannot leave the market; the recovered demand and cost
-estimates depend on that assumption. Use `calcDiagnostics(fit)` to assess
+switch beers but cannot leave the market. The demand and cost estimates
+depend on that assumption. Use `calcDiagnostics(fit)` to assess
 how well the model fits the reported margins.
 
 ## Change the tariff
@@ -79,6 +79,13 @@ not add to 25% because the duty applies to the seller's new price.
 As buyers switch to domestic beers, Miller raises both prices by about 4%,
 while Bud raises its price by less than 1%. Miller keeps the margin on sales
 that switch between its two brands. Bud owns only one brand in this market.
+
+Why does the [direct calibration example](../reference/bertrand_tariff.html)
+predict only a 1% increase for Miller? Both examples assume Logit demand
+and Bertrand pricing. Here every buyer buys beer. Fitting the model to
+quantities instead gives an estimated outside share of about 40%. Buyers
+can then leave the market, so domestic firms face less pressure to raise
+prices. The two fits also imply different costs and price sensitivities.
 
 The gap between imported and domestic price changes widens as the statutory
 rate rises. Each line gives equal weight to each brand in its group.
@@ -174,7 +181,9 @@ roles <- coordination::core_fringe(
   corePre = c("A", "B"), conduct = "bertrand", insideSize = 1000)
 core <- as_trade_fit(roles)
 fringe_tax <- simulate(core, tariffPost = tau * c(0, 0, 1, 1))
-round(100 * calcPriceDelta(fringe_tax), 2)
+knitr::kable(data.frame(product = c("A", "B", "C", "D"),
+  role = c("Core", "Core", "Fringe", "Fringe"),
+  price_pct = 100 * calcPriceDelta(fringe_tax)), digits = 2, row.names = FALSE)
 ```
 
 A and B raise prices by roughly 2% and 1.3% even though neither pays a

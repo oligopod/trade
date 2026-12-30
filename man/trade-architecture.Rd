@@ -107,5 +107,8 @@ specify(demand, conduct = NULL, prices, parameters,
 fit <- calibrate("logit", "bertrand", prices = c(2, 2.2, 2.4),
   quantities = c(30, 25, 20), margins = c(.30, .26, .23), owner = c("A", "B", "C"))
 result <- simulate(fit, tariffPost = c(.20, 0, 0))
-rbind(baseline = calcPrices(fit), tariff = calcPrices(result, pre = FALSE))
+# Only Prod1 faces the duty. Its price rises by about 15 percent.
+data.frame(product = names(calcPrices(fit)), before = calcPrices(fit),
+  after = round(calcPrices(result, pre = FALSE), 3),
+  priceChangePct = round(100 * calcPriceDelta(result), 2), row.names = NULL)
 }

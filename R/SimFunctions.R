@@ -89,7 +89,10 @@
 #'   meanval = c(0, .4149233, 1.1899885, .8252482, .1460183, 1.4865730))
 #' result <- sim(b$prices, demand = "logit", supply = "bertrand",
 #'   demand.param = parms, owner = b$ownerPre, tariffPost = tau, labels = b$product)
-#' 100 * calcPriceDelta(result)
+#' # With these supplied Logit parameters, both import prices rise about
+#' # 10 percent. Domestic brands can also raise prices as buyers switch.
+#' data.frame(brand = b$product, imported = tau > 0,
+#'   priceChangePct = round(100 * calcPriceDelta(result), 2), row.names = NULL)
 #' @include bargaining_tariff.R
 NULL
 

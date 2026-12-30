@@ -86,5 +86,8 @@ source_fit <- antitrust::specify("logit", "bertrand", prices = c(2, 2.2, 2.4),
   parameters = list(alpha = -1.5, meanval = c(3, 2.5, 2)))
 fit <- as_trade_fit(source_fit)
 proposal <- counterfactual(tariff = c(tariff_rate(.25), 0, 0), label = "Tariff")
-calcPrices(simulate(fit, proposal), pre = FALSE)
+# Only Prod1 pays duty. Its rivals also raise prices as buyers switch.
+taxed <- simulate(fit, proposal)
+data.frame(product = tariff_accounts(taxed)$product,
+  priceChangePct = round(100 * calcPriceDelta(taxed), 2), row.names = NULL)
 }
