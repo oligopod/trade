@@ -21,6 +21,27 @@ test_that("trade Counterfactual preserves legacy tariff simulations", {
     expect_equal(unname(fit@model@pricePre), unname(x$prices), tolerance = 1e-12)
 })
 
+test_that("statutory duties preserve the shared proposal and legacy tariff positions", {
+    duty <- c(Domestic = 0, Covered = .25, Subsidized = -.10)
+    tariff <- tariff_rate(duty)
+    proposal <- counterfactual(duty = duty, label = "Duty")
+    expect_identical(proposal, counterfactual(tariff = tariff, label = "Duty"))
+    expect_identical(proposal, counterfactual(NULL, NULL, NULL, NULL, tariff,
+                                             label = "Duty"))
+    expect_identical(proposal@steps[[1]]@changes, list(tariff = tariff))
+
+    duty_matrix <- matrix(duty, nrow = 3, dimnames = list(names(duty), "Steel"))
+    expect_identical(counterfactual(duty = duty_matrix)@steps[[1]]@changes$tariff,
+                     duty_matrix / (1 + duty_matrix))
+    expect_identical(add_step(proposal, duty = duty),
+                     add_step(proposal, counterfactual(tariff = tariff)))
+
+    expect_error(counterfactual(tariff = 0, duty = .25), "either 'duty' or 'tariff'")
+    expect_error(add_step(proposal, tariff = 0, duty = .25), "either 'duty' or 'tariff'")
+    expect_error(counterfactual(duty = c(0, NA_real_)), "finite numeric")
+    expect_error(counterfactual(duty = -1), "must exceed -1")
+})
+
 test_that("an empty trade Counterfactual preserves the baseline prices", {
     x <- trade_cf_data()
     fit <- calibrate("logit", "bertrand", prices = x$prices,

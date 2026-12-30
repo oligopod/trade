@@ -61,7 +61,13 @@ The US International Trade Commission estimated 23.7%. Domestic prices
 stay fixed in the example because producers charge a constant markup
 over constant costs. The Commission allows domestic supply to respond.
 
+From the fitted 2018 market, cutting the steel duty from 25% to 10%
+raises covered import quantities by 19.90% and reduces domestic
+quantities by 0.90% in the model.
+
 [Explore the Section 232 data and calculations](https://oligopod.github.io/trade/reference/section232.html)
+
+[Work through the steel duty cut](https://oligopod.github.io/trade/articles/Reference.html#lower-an-existing-steel-tariff)
 
 ## Check the results
 

@@ -25,7 +25,7 @@ source_fit <- antitrust::specify("logit", "bertrand", prices = c(2, 2.2, 2.4),
   ownerPre = c("A", "B", "C"), insideSize = 100,
   parameters = list(alpha = -1.5, meanval = c(3, 2.5, 2)))
 fit <- as_trade_fit(source_fit)
-tariff <- counterfactual(tariff = c(tariff_rate(.25), 0, 0))
+tariff <- counterfactual(duty = c(.25, 0, 0))
 efficiency <- counterfactual(costs = c(Prod1 = -.05))
 result <- simulate(fit, combine_counterfactuals(tariff, efficiency))
 tariff_accounts(result)[, c("product", "tau", "physical_cost")]

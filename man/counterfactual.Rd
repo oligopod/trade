@@ -19,7 +19,8 @@ counterfactual(
   core = NULL,
   ...,
   label = NULL,
-  combine = FALSE
+  combine = FALSE,
+  duty = NULL
 )
 }
 \arguments{
@@ -33,8 +34,10 @@ support ownership changes.}
 
 \item{capacity}{Capacity changes, unsupported unless registered.}
 
-\item{tariff}{Buyer-price fractions. Convert statutory rates once with
-\code{tariff_rate()} before constructing the proposal.}
+\item{tariff}{Post-policy tariff fractions of the buyer price. For example,
+\code{tariff = 0.10} corresponds to a statutory duty of \code{0.10 / 0.90}
+(about 11.11\%). Supply either \code{tariff} or \code{duty}. Use zero for
+duty-free entries.}
 
 \item{quota}{A post-counterfactual quota vector.}
 
@@ -68,6 +71,11 @@ default, and a simultaneous \code{tariff} field overrides both.}
 \item{combine}{On a Bertrand Logit accounting tariff fit, replace the selected
 offerings using the antitrust combination rules. Costs are physical costs
 before tariffs. The replacement follows the usual entrant tariff policy.}
+
+\item{duty}{Post-policy statutory ad valorem rates as decimals relative to
+seller receipts. For example, use \code{duty = 0.10} for a 10\% duty. The
+proposal stores the corresponding buyer-price fractions, calculated once
+with \code{\link[=tariff_rate]{tariff_rate()}}. Use zero for duty-free entries.}
 }
 \value{
 A \code{Counterfactual} object with exactly one \code{CounterfactualStep}.
@@ -78,14 +86,16 @@ environment, bundled as the single \code{CounterfactualStep} of a
 \code{Counterfactual}. Demand, conduct, and model variants are deliberately
 not counterfactual fields; use \code{update()} or \code{respecify()} for those
 changes. Use \code{add_step()} to append further, sequential steps, including
-steps from a previously constructed proposal.
+steps from a previously constructed proposal. For example,
+\code{add_step(proposal, duty = c(0.10, 0, 0))} sets a 10\% statutory duty on
+the first product in the next step.
 }
 \examples{
 source_fit <- antitrust::specify("logit", "bertrand", prices = c(2, 2.2, 2.4),
   ownerPre = c("A", "B", "C"), insideSize = 100,
   parameters = list(alpha = -1.5, meanval = c(3, 2.5, 2)))
 fit <- as_trade_fit(source_fit)
-proposal <- counterfactual(tariff = c(tariff_rate(.25), 0, 0), label = "Tariff")
+proposal <- counterfactual(duty = c(.25, 0, 0), label = "Tariff")
 # Only Prod1 pays duty. Its rivals also raise prices as buyers switch.
 taxed <- simulate(fit, proposal)
 data.frame(product = tariff_accounts(taxed)$product,

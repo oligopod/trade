@@ -1,3 +1,12 @@
+# trade 0.9.1.9010
+
+- Accept statutory ad valorem rates through `counterfactual(duty = ...)`
+  and `add_step(..., duty = ...)`. The `tariff` argument still accepts
+  fractions of the buyer price.
+- Label product summary changes as relative changes in quantity or revenue
+  shares, or as level changes when requested. Print detailed results to three
+  decimal places by default.
+
 # trade 0.9.1.9009
 
 - Reject unknown standard-route simulation options. Merge partial solver

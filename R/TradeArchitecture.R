@@ -494,9 +494,10 @@ specify <- function(demand, conduct = NULL, prices, parameters,
 #' unchanged, exactly as before -- a fit can be reused for repeated tariff
 #' or quota scenarios without recalibration. For a multi-step
 #' `Counterfactual` (built with [add_step()]), each step is solved in turn,
-#' promoting the previous step's solved equilibrium into the next step's
-#' starting state, and a `CounterfactualPath` recording every step's
-#' result is returned. Resuming that path (via `simulate(path, cf)`) is
+#' carrying forward the previous step's state. Standard tariff and quota
+#' paths retain the fitted calibration as the baseline. The returned
+#' `CounterfactualPath` records each step's result.
+#' Resuming that path (via `simulate(path, cf)`) is
 #' handled generically by antitrust's own `CounterfactualPath` method,
 #' which dispatches the new steps back to trade through [simulate_steps()].
 #'
@@ -506,7 +507,8 @@ specify <- function(demand, conduct = NULL, prices, parameters,
 #' @param object A `TradeFit` returned by [calibrate()] or [specify()].
 #' @param tariffPost A post-policy tariff vector (or plant-by-product matrix
 #'   for Linear and LogLin Cournot) or a `Counterfactual`. Supply fractions
-#'   of the buyer price and use zero for a duty-free product.
+#'   of the buyer price and use zero for a duty-free product. To specify
+#'   statutory rates, pass a [counterfactual()] constructed with `duty`.
 #' @param quotaPost A post-policy quota vector for quota models.
 #' @param subset A logical vector selecting products in the post-policy market.
 #' @param priceStart Optional price starting values for the post-policy solve.
