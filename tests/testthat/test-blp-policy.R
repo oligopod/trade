@@ -35,6 +35,19 @@ test_that("BLP tariff comparisons preserve the baseline and value post-policy fl
     expect_equal(products$post, unname(c(price, q, profit, revenue)), tolerance = 1e-7)
     expect_equal(compare(result, outcomes = c("profit", "government_revenue"))$post,
                  c(sum(profit), sum(revenue)), tolerance = 1e-7)
+    if (conduct == "bargaining") {
+      smaller <- simulate(fit, counterfactual(exit = "c", quality = c(a = .1), tariff = tau))
+      expect_true(is.na(smaller@pricePost[3]))
+      expect_equal(smaller@pricePost[1:2] - smaller@mcPost[1:2],
+                   calcMargins(smaller, pre = FALSE, level = TRUE)[1:2],
+                   tolerance = 1e-6, ignore_attr = TRUE)
+      power <- c(.4, .5, .6)
+      changed <- simulate(fit, counterfactual(bargaining = power, tariff = tau))
+      legacy <- simulate(fit, bargpowerPost = power, tariffPost = tau)
+      expect_equal(changed@pricePost, legacy@pricePost)
+      expect_gt(max(abs(changed@pricePost - simulate(fit, tariffPost = tau)@pricePost)), 1e-4)
+      expect_error(simulate(fit, counterfactual(bargaining = c(.5, .7))), "per product")
+    }
     if (conduct %in% c("auction2nd", "bargaining")) {
       method <- methods::selectMethod("CV", class(result)[1L])
       welfare <- compare(result, outcomes = "consumer_welfare")$delta
