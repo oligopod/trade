@@ -53,21 +53,20 @@ Each model starts from the same buyer prices and quantities. The
 Armington model treats steel from each source as a distinct variety.
 It takes the elasticity of supply for each source as an input. The
 monopolistic competition model uses the same demand with a constant
-markup over constant marginal cost.
+markup over constant marginal cost. Switching models with
+`respecify()` preserves the starting purchases and tariff. To switch
+back to Armington, we would need to supply the elasticities again.
 
 ```{r supply}
 metal_fit <- function(x, model) {
   duties <- c(0, x$duty, 0)
   q <- c(x$domestic, x$imports * x$covered, x$imports * (1 - x$covered))
   labels <- c("Domestic", "Covered", "Uncovered")
-  if (model == "armington") {
-    return(armington(1 + duties, q, substitution = x$substitution,
-      supplyElasticity = c(x$domesticSupply, rep(x$importSupply, 2)),
-      tariffPre = tariff_rate(duties), labels = labels))
-  }
-  calibrate("ces", "moncom", prices = 1 + duties, quantities = q,
-    margins = rep(1 / x$substitution, 3), tariffPre = tariff_rate(duties),
-    labels = labels)
+  fit <- armington(1 + duties, q, substitution = x$substitution,
+    supplyElasticity = c(x$domesticSupply, rep(x$importSupply, 2)),
+    tariffPre = tariff_rate(duties), labels = labels)
+  if (model == "armington") return(fit)
+  respecify(fit, conduct = model)
 }
 ```
 

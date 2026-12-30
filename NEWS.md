@@ -1,3 +1,11 @@
+# trade 0.9.1.9017
+
+- `respecify()` now switches between Armington and either standard CES
+  monopolistic competition or Bertrand in fixed-spending markets without
+  an outside good. Supply one elasticity per source when entering Armington.
+  Buyer prices, quantities, tariffs and ownership carry over. Each model
+  implies its own marginal costs.
+
 # trade 0.9.1.9016
 
 - `respecify()` preserves fitted purchases when changing conduct in
