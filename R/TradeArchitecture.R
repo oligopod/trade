@@ -209,6 +209,16 @@ calibrate <- function(demand, conduct = NULL, variant = "standard",
     arguments
   )
   .trade_reject_post_arguments(arguments)
+  if (spec$conduct == "armington") {
+    .trade_check_armington_inputs(arguments)
+    model <- do.call(.arm_calibrate, arguments)
+    fit <- .trade_fit(spec, model, arguments, list(), "calibrate",
+                      calibration_args = calibration_args)
+    fit@parameters <- list(substitution = model@substitution,
+                           supplyElasticity = model@supplyElasticity,
+                           demandElasticity = model@demandElasticity)
+    return(fit)
+  }
   if (identical(spec$demand, "blp")) {
     return(.trade_calibrate_blp(spec, arguments, calibration_args))
   }
@@ -420,6 +430,13 @@ specify <- function(demand, conduct = NULL, prices, parameters,
                                  exit = NULL, subset = NULL, priceStart = NULL,
                                  bargpowerPost = NULL, isMax = FALSE, arguments = list()) {
   spec <- fit@spec
+  if (is(model, "Armington")) {
+    if (!is.null(priceStart) || !is.null(bargpowerPost) || !identical(isMax, FALSE))
+      stop("Armington does not use bargaining, price starts or isMax")
+    if (!is.null(subset) && !is.logical(subset)) stop("subset must be a logical active mask")
+    fields <- list(tariff = tariffPost, quota = quotaPost, exit = subset)
+    return(.arm_step(model, Filter(Negate(is.null), fields)))
+  }
   step_fit <- fit
   step_fit@model <- model
 
@@ -470,6 +487,13 @@ specify <- function(demand, conduct = NULL, prices, parameters,
   for (i in seq_along(steps)) {
     step <- steps[[i]]
     changes <- step@changes
+    if (is(state, "Armington")) {
+      .validate_counterfactual_step(step, fit@spec)
+      if (!identical(isMax, FALSE)) stop("Armington does not use isMax")
+      state <- .arm_step(state, changes)
+      results[[i]] <- state
+      next
+    }
     if (!is.null(changes$quality)) state <- .apply_quality(state, changes$quality)
     step_arguments <- arguments
     if (!is.null(changes$products)) step_arguments$productsPost <- changes$products
@@ -494,7 +518,8 @@ specify <- function(demand, conduct = NULL, prices, parameters,
 #' unchanged, exactly as before -- a fit can be reused for repeated tariff
 #' or quota scenarios without recalibration. For a multi-step
 #' `Counterfactual` (built with [add_step()]), each step is solved in turn,
-#' carrying forward the previous step's state. Standard tariff and quota
+#' carrying forward the previous step's state. [armington()] uses the
+#' preceding equilibrium as the baseline. Other standard tariff and quota
 #' paths retain the fitted calibration as the baseline. The returned
 #' `CounterfactualPath` records each step's result.
 #' Resuming that path (via `simulate(path, cf)`) is
@@ -595,7 +620,17 @@ setMethod("simulate_steps", "TradeFit", function(object, last_result, steps, ...
     stop("simulate() is not supported for trade model '", spec$id, "'")
   }
   model <- object@model
-  allowed <- if (!spec$conduct %in% c("moncom", "auction2nd")) "control.equ"
+  if (is(model, "Armington") && is.null(cf) &&
+      any(c("ownerPost", "mcDelta", "capacitiesPost") %in% names(arguments))) {
+    .trade_check_simulation_options(arguments, c("ownerPost", "mcDelta", "capacitiesPost"))
+    if (!is.null(subset) && !is.logical(subset)) stop("subset must be a logical active mask")
+    cf <- counterfactual(ownership = arguments$ownerPost, costs = arguments$mcDelta,
+                         capacity = arguments$capacitiesPost, tariff = tariffPost,
+                         quota = quotaPost, exit = subset)
+    arguments <- list()
+    subset <- quotaPost <- NULL
+  }
+  allowed <- if (!spec$conduct %in% c("moncom", "auction2nd", "armington")) "control.equ"
   if (is.null(cf)) {
     if (is(model, "TariffCournot")) {
       allowed <- c(allowed, "capacitiesPost", "productsPost", "quantityStart")

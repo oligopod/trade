@@ -106,7 +106,7 @@ setMethod("summary", "TariffGameFit", function(object, market = FALSE,
 #' effective cost is \eqn{c/r}. Producer profit \eqn{(rp-c)q} and government
 #' revenue \eqn{\tau pq} sum to \eqn{(p-c)q}, including for subsidies.
 #'
-#' @param object A `TariffGameFit`.
+#' @param object A `TariffGameFit` or simulated `Armington` object.
 #' @param pre Use \code{TRUE} for the state immediately before the current step
 #'   and \code{FALSE} for its outcome.
 #' @return A data frame with columns \code{product}, \code{firm}, \code{price},
@@ -127,6 +127,7 @@ setMethod("summary", "TariffGameFit", function(object, market = FALSE,
 #' accounts[, c("product", "q", "producer_profit", "government_revenue")]
 #' @export
 tariff_accounts <- function(object, pre = FALSE) {
+  if (is(object, "Armington")) return(.arm_accounts(object, pre))
   if (!methods::is(object, "TariffGameFit")) {
     .trade_game_error("trade_tariff_invalid_object", "object must be a TariffGameFit. For a supported tariff model, use as_trade_fit(source_fit, route = 'accounting') before simulation. Nonzero baseline tariffs also require cost_basis = 'effective' and margin_basis = 'net_revenue'.")
   }
@@ -164,7 +165,7 @@ tariff_accounts <- function(object, pre = FALSE) {
 #' Producer surplus and government revenue are summed over all products in the
 #' wrapper; no nationality is inferred.
 #'
-#' @param object A `TariffGameFit` with a solved post state.
+#' @param object A `TariffGameFit` or simulated `Armington` object.
 #' @return A named list containing \code{physical_producer_surplus_delta},
 #'   \code{importing_government_revenue_delta}, their sum
 #'   \code{physical_plus_government_delta}, \code{consumer_variation},
@@ -186,6 +187,11 @@ tariff_accounts <- function(object, pre = FALSE) {
 #'            "monetary_consumer_change")])
 #' @export
 tariff_welfare <- function(object) {
+  if (is(object, "Armington")) {
+    result <- .trade_game_welfare(object, tariff_accounts(object, TRUE), tariff_accounts(object, FALSE))
+    result$consumer_variation_scope <- "Armington quasilinear consumer compensation"
+    return(result)
+  }
   if (!methods::is(object, "TariffGameFit")) {
     .trade_game_error("trade_tariff_invalid_object", "object must be a TariffGameFit. For a supported tariff model, use as_trade_fit(source_fit, route = 'accounting') before simulation. Nonzero baseline tariffs also require cost_basis = 'effective' and margin_basis = 'net_revenue'.")
   }

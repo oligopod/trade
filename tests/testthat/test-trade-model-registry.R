@@ -20,7 +20,7 @@ test_that("registry contains only complete implemented trade models", {
   expect_true(all(nzchar(registry$id)))
   expect_equal(length(unique(registry$id)), nrow(registry))
   expect_true(all(registry$simulate))
-  expect_true(all(registry$promote))
+  expect_equal(registry$promote, registry$conduct != "armington")
   expect_true(all(registry$validation[registry$class == "TariffCournot"] == "quantity_kkt"))
   expect_equal(registry$quality[registry$accounting], registry$entry[registry$accounting])
   expect_true(all(registry$tariff | registry$quota))

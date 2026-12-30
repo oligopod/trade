@@ -61,6 +61,7 @@ reference:
   - trade-model-registry
   - trade-architecture
   - calibrate_model
+  - armington
   - as_trade_fit
   - synthetic_market
 - title: Tariff incidence and welfare

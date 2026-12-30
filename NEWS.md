@@ -1,3 +1,12 @@
+# trade 0.9.1.9014
+
+- Use `armington()` or `calibrate("ces", "armington", ...)` to compare
+  competitive supply with strategic pricing. Supply can differ by source.
+  Simulate duties, quotas, capacity limits, entry, exit, quality, mergers
+  and efficiencies, individually or in sequence.
+- Compare the Section 232 estimates over 2018–21 and see how much of
+  an import duty buyers pay under alternative models in all four guides.
+
 # trade 0.9.1.9013
 
 - Add `section232Industries`, the annual purchases and production data

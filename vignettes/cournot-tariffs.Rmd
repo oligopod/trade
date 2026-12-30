@@ -12,15 +12,14 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
 How much of an import tariff reaches buyers when firms choose output
-instead of prices? We fit both models to the six beers in the
-[tariff guide](Reference.html) and compare each model's price changes
-from its untaxed baseline.
+instead of prices? We compare both models with competitive supply using the six beers in the
+[tariff guide](Reference.html). All three start from the same prices and quantities.
 
 The beer comparison follows prices brand by brand. When plants supply the
 same good, buyers pay a common market price. How much of the lost import
 volume do domestic plants replace?
 
-## The same tariff under two forms of competition
+## The same tariff under three forms of competition
 
 Treat OTHER-LITE and OTHER-REG as imported and hold ownership fixed.
 Use the same 25% statutory tariff in both cases. As in the first guide,
@@ -52,7 +51,12 @@ fit above would keep price competition.
 cournot <- with(b, logit_cournot_tariff(prices = prices,
   quantities = 100 * shares, margins = margins, owner = ownerPre,
   tariffPost = tau * imports, labels = product))
+# Illustrative elasticities for the competitive benchmark.
+sources <- armington(b$prices, 100 * b$shares, substitution = 2,
+  supplyElasticity = rep(1, nrow(b)), labels = b$product, owner = b$ownerPre)
+competitive <- simulate(sources, counterfactual(duty = .25 * imports))
 changes <- data.frame(product = b$product,
+  armington_pct = 100 * calcPriceDelta(competitive),
   bertrand_pct = 100 * calcPriceDelta(taxed),
   cournot_pct = 100 * calcPriceDelta(cournot),
   units_before = 100 * b$shares,
@@ -60,13 +64,18 @@ changes <- data.frame(product = b$product,
 knitr::kable(changes, digits = 2, row.names = FALSE)
 ```
 
-OTHER-LITE's price rises about 14.4% under Bertrand and 10.1% under
-Cournot. In this Cournot specification the first product anchors the
+OTHER-LITE's price rises 14.4% under Bertrand, 10.1% under Cournot and
+9.1% under Armington. In the competitive benchmark each beer is a source.
+We assume a CES substitution elasticity of two, unit supply elasticities
+and fixed spending. Those illustrative assumptions replace the Logit
+demand and margin calibration, so this comparison changes more than conduct.
+
+In this Cournot specification the first product anchors the
 price scale and there is no outside share. Domestic output expands
 without an increase in domestic prices. That pattern depends on the
 demand specification and normalization.
 
-**How credible is the comparison?** Both models reproduce the starting
+**How credible is the comparison?** The two strategic models reproduce the starting
 prices, but the inferred price sensitivities and costs can differ.
 Compare the margins implied by each model with the observations.
 

@@ -4,13 +4,13 @@
 \title{Product tariff accounts}
 \description{
 Return product-level revenue, cost, producer-profit, and government-revenue
-accounts for a \code{TariffGameFit}.
+accounts for a \code{TariffGameFit} or \code{\link{armington}} result.
 }
 \usage{
 tariff_accounts(object, pre = FALSE)
 }
 \arguments{
-\item{object}{A \code{TariffGameFit}.}
+\item{object}{A \code{TariffGameFit} or simulated \code{Armington} object.}
 \item{pre}{Use \code{TRUE} for the state immediately before the current step
 and \code{FALSE} for its outcome.}
 }
@@ -23,7 +23,12 @@ A data frame with columns \code{product}, \code{firm}, \code{price},
 government revenue is the tariff fraction times gross revenue.
 }
 \details{
-For consumer price \eqn{p}, quantity \eqn{q}, tariff fraction \eqn{\tau}
+For Armington, \code{producer_price} is net of duty and \code{active}
+identifies the available sources. Unit gaps measure scarcity rents.
+\code{physical_cost} is marginal cost at the observed quantity.
+\code{producer_profit} integrates inverse supply and includes those rents.
+
+For other models with consumer price \eqn{p}, quantity \eqn{q}, tariff fraction \eqn{\tau}
 and physical unit cost \eqn{c}, retention is \eqn{r=1-\tau} and effective
 cost is \eqn{c/r}. Producer profit \eqn{(rp-c)q} and government revenue
 \eqn{\tau pq} sum to \eqn{(p-c)q}, including for subsidies.

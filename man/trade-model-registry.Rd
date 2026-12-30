@@ -14,7 +14,7 @@ supportedModels()
 \item{demand}{A demand-system name, such as \code{"logit"} or \code{"ces"}.}
 
 \item{conduct}{A conduct name, such as \code{"bertrand"} or
-\code{"cournot"}.}
+\code{"cournot"}. Use \code{"armington"} with \code{"ces"} for competitive supply.}
 
 \item{variant}{An implemented model variant. The standard variant is
 \code{"standard"}; \code{"alm"} covers Logit and CES under Bertrand or Cournot competition. Check \code{supportedModels()} for available routes.}
@@ -48,7 +48,8 @@ Read \code{default_route} and the logical fields \code{ownership}
 \code{tariff} and \code{quota} for default promotion of a compatible
 output fit with \code{\link{as_trade_fit}}. The \code{standard} and
 \code{accounting} columns identify available routes. The standard
-route keeps ownership fixed. Direct calibration and specification
+route keeps ownership fixed except for \code{\link{armington}}, which
+tracks ownership and allows changes to the set of sources. Direct calibration and specification
 use standard wrappers. Role games require post-merger role IDs.
 Ownership changes need not change prices under monopolistic competition.
 }

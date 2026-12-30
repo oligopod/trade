@@ -49,7 +49,7 @@ test_that("promotion capabilities distinguish fixed ownership, ordinary games an
   expect_equal(models$default_route, ifelse(models$accounting, "accounting", "standard"))
   expect_true(all(models$exit))
   expect_true(all(models$ownership == models$costs))
-  fixed <- subset(models, quota | demand %in% c("linear", "loglin", "blp", "aids") |
+  fixed <- subset(models, policy == "quota" | demand %in% c("linear", "loglin", "blp", "aids") |
                     conduct == "bargaining")
   expect_true(all(fixed$standard & !fixed$ownership & !fixed$entry))
   roles <- subset(models, conduct %in% c("core_fringe", "stackelberg"))

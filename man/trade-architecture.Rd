@@ -20,7 +20,9 @@ quantities, revenues, costs, margins and producer surplus through the
 corresponding antitrust methods supported by its economic model. Use
 simulate() for the post-policy state. Promoted TariffGameFit results
 retain their own pre- and post-policy accounts.
-On standard tariff and quota paths, the baseline remains the fitted
+Use \code{calibrate("ces", "armington", ...)} or \code{\link{armington}()}
+for competitive supply. Each Armington step uses the preceding equilibrium
+as its baseline. On other standard tariff and quota paths, the baseline remains the fitted
 market. To compare successive outcomes, use \code{pre = FALSE} on
 both results selected with \code{result_at()}.
 

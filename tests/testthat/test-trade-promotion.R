@@ -140,7 +140,7 @@
 test_that("selective tariffs leave domestic firms responsive in every direct promotion family", {
   trade_skip_unless_tier("extended")
   registry <- trade::supportedModels()
-  registry <- registry[registry$policy == "tariff" &
+  registry <- registry[registry$promote & registry$policy == "tariff" &
     registry$promotion_handler != "tariff_reuse", , drop = FALSE]
   for (i in seq_len(nrow(registry))) {
     entry <- registry[i, , drop = FALSE]
@@ -208,7 +208,7 @@ test_that("promotion eligibility is the exact live registry overlap", {
   )
   expect_setequal(overlap, expected)
 
-  tariff <- target[target$policy == "tariff", , drop = FALSE]
+  tariff <- target[target$promote & target$policy == "tariff", , drop = FALSE]
   quota <- target[target$policy == "quota", , drop = FALSE]
   expect_equal(nrow(tariff), 24L)
   expect_equal(nrow(quota), 1L)
@@ -257,7 +257,7 @@ test_that("every exact tariff overlap has a direct promotion route", {
   trade_skip_unless_tier("extended")
   target_registry <- trade::supportedModels()
   target_registry <- target_registry[
-    target_registry$policy == "tariff" &
+    target_registry$promote & target_registry$policy == "tariff" &
       target_registry$promotion_handler != "tariff_reuse", , drop = FALSE
   ]
 
@@ -377,7 +377,7 @@ test_that("quota promotion uses its exact corresponding implementation", {
 test_that("promotion copies baseline state without recalibration or a price solve", {
   target_registry <- trade::supportedModels()
   target_registry <- target_registry[
-    target_registry$policy == "tariff" &
+    target_registry$promote & target_registry$policy == "tariff" &
       target_registry$promotion_handler != "tariff_reuse", , drop = FALSE
   ]
   keys <- .promotion_key(target_registry)

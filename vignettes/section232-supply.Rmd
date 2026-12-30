@@ -21,7 +21,7 @@ cheaper. Domestic mills lose orders. Would they also lower their prices?
 In the [tariff guide](Reference.html#lower-an-existing-steel-tariff),
 mills charge a constant markup over constant marginal cost. They sell
 less at the same price. Here we replace that pricing assumption with
-upward-sloping competitive supply. Mills accept a lower price when
+the Armington model of competitive supply. Mills accept a lower price when
 they produce less, which helps them retain some orders.
 
 ## Start from the 2018 market
@@ -47,58 +47,49 @@ in initial spending than in producer receipts. We hold total spending
 on each metal fixed and keep the same constant elasticity of
 substitution (CES) demand.
 
-## Find prices that clear all three markets
+## Fit both models to the same purchases
 
-For each source, let $p$ and $q$ be the new producer price and quantity
-divided by their 2018 levels. Let $g$ be the new value of one plus the
-duty divided by its old value. The buyer price ratio is $gp$.
-
-Supply gives $q = p^e$ for supply elasticity $e$. CES demand gives
-$q = k (gp)^{-\sigma}$ for substitution elasticity $\sigma$. Equating
-the two gives $p = (k g^{-\sigma})^{1/(e+\sigma)}$. The same $k$ applies
-to all three sources. We adjust it until buyers spend exactly their
-original budget. Solving for the logarithm of $k$ keeps $k$ positive.
-
-The function below is local to this example. Setting the supply
-elasticities to infinity holds producer prices fixed, recovering the
-guide's benchmark.
+Each model starts from the same buyer prices and quantities. The
+Armington model treats steel from each source as a distinct variety.
+It takes the elasticity of supply for each source as an input. The
+monopolistic competition model uses the same demand with a constant
+markup over constant marginal cost.
 
 ```{r supply}
-metal_market <- function(x, duty, fixed_prices = FALSE) {
-  q0 <- c(Domestic = x$domestic, Covered = x$imports * x$covered,
-          Uncovered = x$imports * (1 - x$covered))
-  buyer0 <- 1 + c(0, x$duty, 0)
-  share <- buyer0 * q0 / sum(buyer0 * q0)
-  g <- (1 + c(0, duty, 0)) / buyer0
-  sigma <- x$substitution
-  elasticity <- c(x$domesticSupply, x$importSupply, x$importSupply)
-  if (fixed_prices) elasticity[] <- Inf
-
-  ratios <- function(k) {
-    seller <- (k * g^(-sigma))^(1 / (elasticity + sigma))
-    buyer <- g * seller
-    quantity <- k * buyer^(-sigma)
-    data.frame(seller, buyer, quantity, row.names = names(q0))
+metal_fit <- function(x, model) {
+  duties <- c(0, x$duty, 0)
+  q <- c(x$domestic, x$imports * x$covered, x$imports * (1 - x$covered))
+  labels <- c("Domestic", "Covered", "Uncovered")
+  if (model == "armington") {
+    return(armington(1 + duties, q, substitution = x$substitution,
+      supplyElasticity = c(x$domesticSupply, rep(x$importSupply, 2)),
+      tariffPre = tariff_rate(duties), labels = labels))
   }
-  budget_gap <- function(log_k) {
-    r <- ratios(exp(log_k))
-    sum(share * r$buyer * r$quantity) - 1
-  }
-  log_k <- uniroot(budget_gap, c(-1, 1), extendInt = "upX", tol = 1e-12)$root
-  ratios(exp(log_k))
+  calibrate("ces", "moncom", prices = 1 + duties, quantities = q,
+    margins = rep(1 / x$substitution, 3), tariffPre = tariff_rate(duties),
+    labels = labels)
 }
 ```
 
 ## Cut the steel duty from 25% to 10%
 
-Each entry is a percentage change from the 25% duty. The producer
-price measures what the seller keeps per unit after duty.
+The producer price measures what the seller keeps per unit after duty.
+All changes are percentages relative to the 25% duty.
 
 ```{r cut}
 steel <- subset(section232, metal == "Steel")
-cut <- 100 * (metal_market(steel, .10) - 1)
-knitr::kable(cut, digits = 2,
-             col.names = c("Producer price (%)", "Buyer price (%)", "Quantity (%)"))
+policy <- counterfactual(duty = c(0, .10, 0))
+fixed <- simulate(metal_fit(steel, "moncom"), policy)
+cut <- simulate(metal_fit(steel, "armington"), policy)
+pct <- function(after, before) 100 * (after / before - 1)
+quantities <- function(r) pct(calcQuantities(r, FALSE), calcQuantities(r, TRUE))
+knitr::kable(data.frame(
+  Producer = pct(calcPrices(cut, FALSE, producer = TRUE),
+                 calcPrices(cut, TRUE, producer = TRUE)),
+  Buyer = 100 * calcPriceDelta(cut),
+  Armington = quantities(cut), Moncom = quantities(fixed)), digits = 2,
+  col.names = c("Armington producer price", "Armington buyer price",
+                "Armington quantity", "Moncom quantity"))
 ```
 
 Domestic prices fall 0.23% and domestic output falls 0.57%, compared
@@ -107,41 +98,71 @@ receive 1.11% more per unit as orders rise. Buyers therefore pay 11.03%
 less instead of 12% less, and covered imports rise 17.94% instead of
 19.90%.
 
-## Compare with the USITC
+## Compare with the USITC over four years
 
-The Commission estimates the effect of **imposing** each 2018 tariff
-separately, 25% on steel and 10% on aluminum. We simulate removal and
-invert each ratio to put the duty-free outcome in the denominator.
-Domestic output and covered imports are quantities. The USITC figures
-for domestic output come from the same tables as the price and import
-estimates in `section232`.
+The Commission reports the effect of **imposing** each tariff separately.
+We remove the duty and divide the fitted quantity by the duty-free
+quantity. That puts both estimates on the Commission's basis.
+
+The 2018 data are in `section232`. For 2019 through 2021 we use the
+national values and coverage fractions from Table F.2. That table
+repeats the 2020 domestic production values in 2021. The final two
+columns below are comparison targets from Tables F.9 and F.10.
+They never enter calibration.
+
+```{r annual}
+annual <- data.frame(
+  year = rep(2018:2021, each = 2), metal = rep(c("Steel", "Aluminum"), 4),
+  domestic = c(123035.97, 51942.16, 111960.03, 47826.80,
+               92276.49, 38933, 92276.49, 38933),
+  imports = c(42266.23, 19389.64, 34324.13, 17124.31,
+              24490.85, 12514.65, 47451.90, 19329.06),
+  covered = c(.4514, .5413, .5094, .5728, .3245, .3690, .3149, .3099),
+  output = c(2.17, 4.50, 2.32, 4.78, 1.36, 2.88, 1.98, 3.17),
+  coveredImports = c(-23.68, -29.80, -23.49, -29.43, -24.59, -31.98, -23.88, -31.61))
+effect <- function(i, model) {
+  x <- section232[section232$metal == annual$metal[i], ]
+  fields <- c("domestic", "imports", "covered")
+  x[fields] <- annual[i, fields]
+  r <- simulate(metal_fit(x, model), counterfactual(duty = numeric(3)))
+  pct(calcQuantities(r, TRUE), calcQuantities(r, FALSE))[1:2]
+}
+arm <- vapply(seq_len(nrow(annual)), effect, numeric(2), model = "armington")
+mon <- vapply(seq_len(nrow(annual)), effect, numeric(2), model = "moncom")
+```
+
+### Domestic production
 
 ```{r comparison}
-# Domestic production, 2018 column of Tables F.9 and F.10 (percent).
-output_effect <- c(Steel = 2.17, Aluminum = 4.50)
-compare_metal <- function(x) {
-  effect <- function(fixed) {
-    change <- 100 * (1 / metal_market(x, 0, fixed) - 1)
-    c(change["Domestic", "seller"], change["Domestic", "quantity"],
-      change["Covered", "quantity"])
-  }
-  data.frame(Metal = x$metal,
-             Outcome = c("Domestic price", "Domestic output", "Covered imports"),
-             Fixed = effect(TRUE), Upward = effect(FALSE),
-             USITC = c(x$domesticPriceEffect, output_effect[x$metal],
-                       x$coveredQuantityEffect))
+report <- function(i, target) {
+  table <- data.frame(Year = annual$year, Metal = annual$metal,
+                      Moncom = mon[i, ], Armington = arm[i, ], USITC = target)
+  knitr::kable(table[order(table$Metal, table$Year), ], digits = 2, row.names = FALSE)
 }
-results <- do.call(rbind, lapply(seq_len(nrow(section232)), function(i) {
-  compare_metal(section232[i, ])
-}))
-knitr::kable(results, digits = 2, row.names = FALSE,
-             col.names = c("Metal", "Outcome", "Fixed producer prices (%)",
-                           "Upward-sloping supply (%)", "USITC (%)"))
+report(1, annual$output)
+```
+
+### Covered imports
+
+```{r imports}
+report(2, annual$coveredImports)
+```
+
+Armington gets closer to the estimated fall in covered imports in
+all eight cases. For domestic steel output, the simpler fixed-price
+model is closer in all four years. Both models miss the extra spending
+on steel when manufacturers need it to keep producing.
+
+```{r verify, include=FALSE}
+stopifnot(all(checkEquilibrium(cut)$status == "pass"),
+          all(round(quantities(cut)[1:2], 2) == c(-.57, 17.94)),
+          all(abs(arm[2, ] - annual$coveredImports) < abs(mon[2, ] - annual$coveredImports)),
+          all(round(arm[1, ], 2) == c(1.01, 4.69, 1.05, 4.83, .61, 2.96, .93, 3.23)))
 ```
 
 ## Why is aluminum so close?
 
-The model predicts a 4.69% increase in domestic aluminum output, close
+In 2018 Armington predicts a 4.69% increase in domestic aluminum output, close
 to the Commission's 4.50%. For steel, it predicts just 1.01% against
 2.17%. Two differences explain the contrast.
 
@@ -170,30 +191,5 @@ or [check the decomposition and all four years](https://oligopod.github.io/iover
 See the [Section 232 data](https://oligopod.github.io/trade/reference/section232.html) and
 [Appendix F, Tables F.9 and F.10](https://www.usitc.gov/publications/332/pub5405.pdf#page=300)
 of @USITC2023section232.
-
-```{r verify, include=FALSE}
-for (i in seq_len(nrow(section232))) {
-  x <- section232[i, ]
-  duty0 <- c(0, x$duty, 0)
-  q0 <- c(x$domestic, x$imports * x$covered, x$imports * (1 - x$covered))
-  model <- calibrate("ces", "moncom", prices = 1 + duty0, quantities = q0,
-    margins = rep(1 / x$substitution, 3), tariffPre = tariff_rate(duty0),
-    labels = c("Domestic", "Covered", "Uncovered"))
-  for (duty in unique(c(0, .10, x$duty))) {
-    r <- metal_market(x, duty)
-    fixed <- metal_market(x, duty, TRUE)
-    policy <- simulate(model, counterfactual(duty = c(0, duty, 0)))
-    e <- c(x$domesticSupply, rep(x$importSupply, 2))
-    stopifnot(max(abs(r$quantity - r$seller^e)) < 1e-9,
-      abs(sum(q0 * (1 + duty0) * r$buyer * r$quantity) /
-            sum(q0 * (1 + duty0)) - 1) < 1e-9,
-      max(abs(fixed$quantity - calcQuantities(policy, pre = FALSE) /
-                calcQuantities(policy, pre = TRUE))) < 1e-6,
-      max(abs(fixed$buyer - calcPrices(policy, pre = FALSE) /
-                calcPrices(policy, pre = TRUE))) < 1e-6)
-    if (duty == x$duty) stopifnot(max(abs(as.matrix(r) - 1)) < 1e-9)
-  }
-}
-```
 
 ## References
