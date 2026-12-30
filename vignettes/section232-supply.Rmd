@@ -1,0 +1,181 @@
+---
+title: "Why do domestic metal prices respond to import tariffs?"
+bibliography: ../inst/REFERENCES.bib
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+vignette: >
+  %\VignetteIndexEntry{Why do domestic metal prices respond to import tariffs?}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE)
+```
+
+Cutting the U.S. steel tariff from 25% to 10% makes covered imports
+cheaper. Domestic mills lose orders. Would they also lower their prices?
+
+In the [tariff guide](Reference.html#lower-an-existing-steel-tariff),
+mills charge a constant markup over constant marginal cost. They sell
+less at the same price. Here we replace that pricing assumption with
+upward-sloping competitive supply. Mills accept a lower price when
+they produce less, which helps them retain some orders.
+
+## Start from the 2018 market
+
+The U.S. International Trade Commission (USITC) reports how much supply
+responds to producer prices. For steel, a 1% higher price raises domestic
+supply by about 2.5% and import supply by about 15%. We give covered and
+uncovered imports separate supply curves with the same elasticity.
+
+```{r elasticities}
+library(trade)
+data(section232)
+knitr::kable(section232[c("metal", "domesticSupply", "importSupply",
+                          "substitution")],
+             col.names = c("Metal", "Domestic supply", "Import supply",
+                           "Substitution across sources"))
+```
+
+As in the guide, each producer price starts at one. We treat import
+values as producer receipts and ignore freight and other duties.
+Buyers pay the duty on covered imports, so those imports count more
+in initial spending than in producer receipts. We hold total spending
+on each metal fixed and keep the same constant elasticity of
+substitution (CES) demand.
+
+## Find prices that clear all three markets
+
+For each source, let $p$ and $q$ be the new producer price and quantity
+divided by their 2018 levels. Let $g$ be the new value of one plus the
+duty divided by its old value. The buyer price ratio is $gp$.
+
+Supply gives $q = p^e$ for supply elasticity $e$. CES demand gives
+$q = k (gp)^{-\sigma}$ for substitution elasticity $\sigma$. Equating
+the two gives $p = (k g^{-\sigma})^{1/(e+\sigma)}$. The same $k$ applies
+to all three sources. We adjust it until buyers spend exactly their
+original budget. Solving for the logarithm of $k$ keeps $k$ positive.
+
+The function below is local to this example. Setting the supply
+elasticities to infinity holds producer prices fixed, recovering the
+guide's benchmark.
+
+```{r supply}
+metal_market <- function(x, duty, fixed_prices = FALSE) {
+  q0 <- c(Domestic = x$domestic, Covered = x$imports * x$covered,
+          Uncovered = x$imports * (1 - x$covered))
+  buyer0 <- 1 + c(0, x$duty, 0)
+  share <- buyer0 * q0 / sum(buyer0 * q0)
+  g <- (1 + c(0, duty, 0)) / buyer0
+  sigma <- x$substitution
+  elasticity <- c(x$domesticSupply, x$importSupply, x$importSupply)
+  if (fixed_prices) elasticity[] <- Inf
+
+  ratios <- function(k) {
+    seller <- (k * g^(-sigma))^(1 / (elasticity + sigma))
+    buyer <- g * seller
+    quantity <- k * buyer^(-sigma)
+    data.frame(seller, buyer, quantity, row.names = names(q0))
+  }
+  budget_gap <- function(log_k) {
+    r <- ratios(exp(log_k))
+    sum(share * r$buyer * r$quantity) - 1
+  }
+  log_k <- uniroot(budget_gap, c(-1, 1), extendInt = "upX", tol = 1e-12)$root
+  ratios(exp(log_k))
+}
+```
+
+## Cut the steel duty from 25% to 10%
+
+Each entry is a percentage change from the 25% duty. The producer
+price measures what the seller keeps per unit after duty.
+
+```{r cut}
+steel <- subset(section232, metal == "Steel")
+cut <- 100 * (metal_market(steel, .10) - 1)
+knitr::kable(cut, digits = 2,
+             col.names = c("Producer price (%)", "Buyer price (%)", "Quantity (%)"))
+```
+
+Domestic prices fall 0.23% and domestic output falls 0.57%, compared
+with a 0.90% output decline at fixed producer prices. Covered suppliers
+receive 1.11% more per unit as orders rise. Buyers therefore pay 11.03%
+less instead of 12% less, and covered imports rise 17.94% instead of
+19.90%.
+
+## Compare with the USITC
+
+The Commission estimates the effect of **imposing** each 2018 tariff
+separately, 25% on steel and 10% on aluminum. We simulate removal and
+invert each ratio to put the duty-free outcome in the denominator.
+Domestic output and covered imports are quantities. The USITC figures
+for domestic output come from the same tables as the price and import
+estimates in `section232`.
+
+```{r comparison}
+# Domestic production, 2018 column of Tables F.9 and F.10 (percent).
+output_effect <- c(Steel = 2.17, Aluminum = 4.50)
+compare_metal <- function(x) {
+  effect <- function(fixed) {
+    change <- 100 * (1 / metal_market(x, 0, fixed) - 1)
+    c(change["Domestic", "seller"], change["Domestic", "quantity"],
+      change["Covered", "quantity"])
+  }
+  data.frame(Metal = x$metal,
+             Outcome = c("Domestic price", "Domestic output", "Covered imports"),
+             Fixed = effect(TRUE), Upward = effect(FALSE),
+             USITC = c(x$domesticPriceEffect, output_effect[x$metal],
+                       x$coveredQuantityEffect))
+}
+results <- do.call(rbind, lapply(seq_len(nrow(section232)), function(i) {
+  compare_metal(section232[i, ])
+}))
+knitr::kable(results, digits = 2, row.names = FALSE,
+             col.names = c("Metal", "Outcome", "Fixed producer prices (%)",
+                           "Upward-sloping supply (%)", "USITC (%)"))
+```
+
+Allowing producer prices to move brings all three aluminum predictions
+within 0.2 percentage points of the USITC estimates. For steel, the
+predicted drop in covered imports moves closer to the Commission's
+estimate, but domestic output rises only 1.01% against 2.17%. The
+fixed-price model was closer on steel output.
+
+The Commission allows downstream industries to adjust purchases. Our
+fixed spending assumption rules out some of those responses. Matching
+the supply elasticities alone does not reproduce the full model.
+
+See the [Section 232 data](https://oligopod.github.io/trade/reference/section232.html) and
+[Appendix F, Tables F.9 and F.10](https://www.usitc.gov/publications/332/pub5405.pdf#page=300)
+of @USITC2023section232.
+
+```{r verify, include=FALSE}
+for (i in seq_len(nrow(section232))) {
+  x <- section232[i, ]
+  duty0 <- c(0, x$duty, 0)
+  q0 <- c(x$domestic, x$imports * x$covered, x$imports * (1 - x$covered))
+  model <- calibrate("ces", "moncom", prices = 1 + duty0, quantities = q0,
+    margins = rep(1 / x$substitution, 3), tariffPre = tariff_rate(duty0),
+    labels = c("Domestic", "Covered", "Uncovered"))
+  for (duty in unique(c(0, .10, x$duty))) {
+    r <- metal_market(x, duty)
+    fixed <- metal_market(x, duty, TRUE)
+    policy <- simulate(model, counterfactual(duty = c(0, duty, 0)))
+    e <- c(x$domesticSupply, rep(x$importSupply, 2))
+    stopifnot(max(abs(r$quantity - r$seller^e)) < 1e-9,
+      abs(sum(q0 * (1 + duty0) * r$buyer * r$quantity) /
+            sum(q0 * (1 + duty0)) - 1) < 1e-9,
+      max(abs(fixed$quantity - calcQuantities(policy, pre = FALSE) /
+                calcQuantities(policy, pre = TRUE))) < 1e-6,
+      max(abs(fixed$buyer - calcPrices(policy, pre = FALSE) /
+                calcPrices(policy, pre = TRUE))) < 1e-6)
+    if (duty == x$duty) stopifnot(max(abs(as.matrix(r) - 1)) < 1e-9)
+  }
+}
+```
+
+## References

@@ -50,6 +50,7 @@ articles:
   navbar: ~
   contents:
   - Reference
+  - section232-supply
   - quotas
   - cournot-tariffs
 reference:

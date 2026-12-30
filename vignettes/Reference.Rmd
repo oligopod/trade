@@ -212,6 +212,11 @@ so the domestic buyer price stays at 1 as the covered import price falls
 to 1.10. Buyers shift spending toward covered imports while keeping total
 spending on steel fixed.
 
+What if mills lower prices as orders fall? The
+[steel and aluminum example](section232-supply.html) repeats the cut with
+upward-sloping supply and compares the effects of imposing each tariff
+with the USITC estimates.
+
 ## An optional extension with coordination
 
 In the beer market above, every firm prices strategically. What happens

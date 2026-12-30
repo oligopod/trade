@@ -1,3 +1,9 @@
+# trade 0.9.1.9011
+
+- Compare fixed producer prices with upward-sloping supply in a worked
+  Section 232 example using the USITC's steel and aluminum elasticities.
+  The example leaves the package models unchanged.
+
 # trade 0.9.1.9010
 
 - Accept statutory ad valorem rates through `counterfactual(duty = ...)`

@@ -44,14 +44,18 @@ purchases.
 \strong{Reading the comparison.} The example prices each variety at a
 constant markup over constant marginal cost. Domestic producers face no
 duty, so their price change is zero by construction. The tariff passes
-through fully to buyers of covered imports. The supply elasticities in
-the data describe the Commission's model and do not enter the example.
+through fully to buyers of covered imports.
 
 Covered imports fall by 38.28 percent for aluminum and 27.12 percent
 for steel in the example. Buyers can switch suppliers more easily in
 the aluminum calibration (elasticity 6.05 versus 1.49). Initial spending
 shares also affect the response. Both declines exceed the USITC's
 model estimates of 29.80 and 23.68 percent, respectively.
+
+A separate worked example uses the supply elasticities in the data
+to let producers adjust prices along upward-sloping supply curves.
+There, the 25 percent steel duty raises domestic prices by 0.40 percent
+relative to no duty, compared with the USITC estimate of 0.86 percent.
 }
 \section{Lowering the steel duty from 25 to 10 percent}{
 Start with the fitted 2018 market, including its 25 percent duty on
@@ -78,6 +82,9 @@ Resimulating from the fitted market at 25 percent gives zero change.
 \code{\link{calcPrices}}, \code{\link{calcQuantities}}, and
 \href{https://oligopod.github.io/trade/articles/Reference.html#lower-an-existing-steel-tariff}{Who pays a tariff?}
 (\code{vignette("Reference", package = "trade")}).
+
+\href{https://oligopod.github.io/trade/articles/section232-supply.html}{Why do domestic metal prices respond to import tariffs?}
+(\code{vignette("section232-supply", package = "trade")}).
 }
 \references{\insertAllCited{}}
 \examples{
