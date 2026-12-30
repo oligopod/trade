@@ -1,3 +1,14 @@
+# trade 0.9.1.9015
+
+- Inspect Armington fits and policy outcomes with `getParms()`,
+  `calcSlopes()`, `calcDiagnostics()`, `hhi()`, ownership readers and
+  `plot()`. Baseline fits also support elasticities and diversion.
+  Market totals are available for quantities and revenues.
+- Armington revenue diversion now values diverted units at prevailing
+  prices, consistent with CES in antitrust. Earlier versions included
+  the price change on units still sold. Quantity diversion and simulated
+  equilibria are unchanged.
+
 # trade 0.9.1.9014
 
 - Use `armington()` or `calibrate("ces", "armington", ...)` to compare
