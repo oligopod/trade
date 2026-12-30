@@ -4,7 +4,10 @@
 #'
 #' @param demand A character vector indicating which demand system to use. Currently allows logit (default) or ces.
 #' @param prices  A length k vector product prices.
-#' @param shares A length k vector of product shares. Values must be between 0 and 1.
+#' @param shares A length-k vector of quantity shares. For Logit, shares
+#'   totaling 0.75 leave 25 percent of buyers outside the market. For CES
+#'   with observed prices, use shares that sum to one only if the modeled
+#'   products account for the entire market. See Details.
 #' @param margins A length-k vector of margins as fractions of product prices.
 #'   A margin of 0.20 means 20 percent. Use NA for a missing margin.
 #' @param owner Required. EITHER a vector of length k whose values indicate which firm produced a product before the tariff OR a k x k matrix of pre-tariff ownership shares.
@@ -22,12 +25,10 @@
 #' @param bargpowerPost A length k vector of post-tariff bargaining power parameters. Values
 #' must be between 0 (sellers have the power) and 1 (buyers the power). NA values are allowed,
 #' though must be calibrated from additional margin and share data. Default is \sQuote{bargpowerPre}.
-#' @param normIndex An integer equalling the index (position) of the
-#' inside product whose mean valuation will be normalized to 1. Default
-#' is 1, unless \sQuote{shares} sum to less than 1, in which case the default is
-#' NA and an outside good is assumed to exist.
+#' @param normIndex Position of the product whose mean valuation is set to one. The default is 1
+#'   when shares sum to one and NA for an outside good otherwise.
 #' @param priceStart Initial price guesses for the policy equilibrium. Defaults to the supplied prices.
-#' @param priceOutside price of the outside good. Equals 0 for logit and 1 for ces. Not used for aids.
+#' @param priceOutside Price of the outside good. Defaults to 0 for Logit and 1 for CES.
 #' @param control.slopes A list of  \code{\link[stats]{optim}}  control parameters passed to the calibration routine optimizer (typically the \code{calcSlopes} method).
 #' @param control.equ A list of  \code{\link[BB]{BBsolve}} control parameters passed to the non-linear equation solver (typically the \code{calcPrices} method).
 #' @param labels A k-length vector of labels.
@@ -39,6 +40,13 @@
 #' least one product to fit Logit or CES demand. It then solves for the
 #' prices buyers and sellers negotiate under the new tariff. Sellers retain
 #' a fraction \eqn{1-\tau} of the buyer price. Ownership stays fixed.
+#'
+#' With observed prices, the CES calculation converts quantity shares to
+#' revenue shares that sum to one across the listed products. This leaves
+#' no revenue share for an outside good. If the input shares sum to less
+#' than one, the default outside-good normalization can therefore fail
+#' during calibration. Rescaling the inputs to sum to one would discard
+#' the outside option and change the economic question.
 #'
 #' @seealso \code{\link{bertrand_tariff}} to simulate the effects of a tariff under a Bertrand pricing game and \code{\link{monopolistic_competition_tariff}} to simulate the effects of a tariff under monopolistic competition.
 #'
