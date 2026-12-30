@@ -1,5 +1,10 @@
 # trade 0.9.1.9019
 
+- All four tariff BLP models support product and market comparisons and
+  named quality shocks. Standard paths retain original demand for baseline
+  comparisons. Auction and bargaining BLP welfare is unavailable when the
+  installed antitrust version would apply a scalar Logit method.
+
 - Cournot product exit now removes output at every plant, including on
   resumed paths. Plant-specific product masks and capacity limits can be
   set with counterfactual(). Log-linear demand rejects product shutdown

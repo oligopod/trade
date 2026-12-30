@@ -43,16 +43,25 @@ setMethod("comparison_data", "TariffGameFit", function(object, request) {
         government <- if (tariff) a$government_revenue else rep(0, length(p))
         antitrust::comparison_state(object@labels, p, q, ps, government,
             active = if (pre) TRUE else object@subset,
+            margin = if (tariff && scaled) a$net_margin,
             weight = if (scaled) q else calcShares(object, pre, revenue = FALSE))
     }
     pre <- state(TRUE)
     post <- state(FALSE)
     welfare <- if (request$market && "consumer_welfare" %in% request$outcomes &&
-        !all(is.na(pre$quantity))) tryCatch(-sum(CV(object)), error = function(e) NA_real_)
+        !all(is.na(pre$quantity))) -.policy_cv(object)
     list(pre = pre, post = post, welfare = welfare)
 }
 #' @export
 setMethod("comparison_data", "TariffLogit", .policy_comparison)
+#' @export
+setMethod("comparison_data", "TariffLogitBLP", .policy_comparison)
+#' @export
+setMethod("comparison_data", "TariffCournotBLP", .policy_comparison)
+#' @export
+setMethod("comparison_data", "TariffAuction2ndBLP", .policy_comparison)
+#' @export
+setMethod("comparison_data", "TariffBargainingBLP", .policy_comparison)
 #' @export
 setMethod("comparison_data", "TariffCES", .policy_comparison)
 #' @export

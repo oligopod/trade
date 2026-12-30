@@ -49,7 +49,8 @@ duty-free entries.}
 
 \item{quality}{A named numeric vector of proportional attractiveness
 changes keyed by product label. Logit adds \code{log1p(quality)} to the
-utility; CES multiplies its positive mean-value weight by \code{1 + quality}.
+utility. BLP scales this shift by the within-nest parameter except in
+second-score auctions. CES multiplies its positive mean-value weight by \code{1 + quality}.
 Verified for every registered trade model whose legacy class wraps a
 Logit/CES-family
 antitrust demand system (moncom, tariff Bertrand/Cournot, second-score

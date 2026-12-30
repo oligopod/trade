@@ -54,6 +54,17 @@
        government = sum(post$government_revenue) - sum(pre$government_revenue))
 }
 
+# Older antitrust releases dispatch these mixed models to scalar Logit CV.
+# Keep unidentifiable welfare missing until a draw-aware method is installed.
+.policy_cv <- function(object) {
+  if (is(object, "TariffAuction2ndBLP") || is(object, "TariffBargainingBLP")) {
+    method <- methods::selectMethod("CV", class(object)[1L])
+    if (as.character(method@defined)[1L] %in% c("Auction2ndLogit", "Logit"))
+      return(NA_real_)
+  }
+  tryCatch(sum(CV(object)), error = function(e) NA_real_)
+}
+
 .legacy_tariff_welfare <- function(object) {
   delta <- .tariff_changes(.legacy_tariff_accounts(object, TRUE),
                            .legacy_tariff_accounts(object, FALSE))
@@ -72,5 +83,5 @@
   list(domestic = if (mixed) NA_real_ else sum(delta$profit[domestic]),
        foreign = if (mixed) NA_real_ else sum(delta$profit[taxed]),
        total = sum(delta$profit), government = delta$government,
-       cv = tryCatch(sum(CV(object)), error = function(e) NA_real_))
+       cv = .policy_cv(object))
 }
