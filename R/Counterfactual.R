@@ -17,12 +17,12 @@
 #' `add_step(proposal, duty = c(0.10, 0, 0))` sets a 10% statutory duty on
 #' the first product in the next step.
 #'
-#' @param ownership For a `TariffGameFit`, a full vector of firm IDs or a
+#' @param ownership For a `TariffGameFit` or [armington()] model, a full vector of firm IDs or a
 #'   named update for selected active products. Legacy trade fits do not
 #'   support ownership changes.
 #' @param costs Proportional cost changes for supported models. Name products to update a subset. A value of -0.1 reduces cost by ten percent.
 #' @param exit Products to remove, or a logical active-product vector.
-#' @param capacity Capacity changes, unsupported unless registered.
+#' @param capacity For Armington, a vector of positive quantity limits. Use Inf for no limit.
 #' @param tariff Post-policy tariff fractions of the buyer price. For example,
 #'   `tariff = 0.10` corresponds to a statutory duty of `0.10 / 0.90`
 #'   (about 11.11%). Supply either `tariff` or `duty`. Use zero for
@@ -39,7 +39,7 @@
 #'   antitrust demand system (moncom, tariff Bertrand/Cournot, second-score
 #'   auction, bargaining, and LogitCap-descended quota); unsupported for
 #'   AIDS and linear/loglin Cournot tariff models, which have no `meanval`.
-#' @param entry An entrant specification. Entry is available through the
+#' @param entry An entrant specification. Armington entrants require supplyElasticity. Entry is also available through the
 #'   accounting route for its implemented ordinary output models;
 #'   historical `TradeFit`, quota, and native coordination entry remain
 #'   unsupported. Entrant extra `tariff` overrides the fit's `entrant_tariff`

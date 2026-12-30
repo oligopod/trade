@@ -1,7 +1,7 @@
 Package: trade
 Type: Package
 Title: Counterfactual Analysis of Tariffs, Quotas, Subsidies, and Mergers
-Version: 0.9.1.9013
+Version: 0.9.1.9014
 Authors@R: c(person("Charles", "Taragin", email = "ctaragin+trader@gmail.com",
                   role = c("aut", "cre"))
                   )
@@ -15,7 +15,7 @@ Suggests: MASS, BB, rmarkdown, knitr, testthat, numDeriv
 Config/testthat/edition: 3
 VignetteBuilder: knitr
 Description: Simulate the effects of tariffs, import quotas, subsidies, and
-    mergers in imperfectly competitive markets. Use a market fitted with
+    mergers in competitive and imperfectly competitive markets. Use a market fitted with
     'antitrust' to compare prices and quantities across policies. For tariffs
     and subsidies, calculate changes in profits, consumer welfare, and
     government receipts. The models draw on Anderson et al. (2001)
@@ -62,6 +62,7 @@ Collate:
     'trade-deprecated.R'
     'trade-utils.R'
     'trade_shiny.R'
+    'Armington.R'
     'Comparison.R'
 NeedsCompilation: no
 Config/roxygen2/version: 8.0.0

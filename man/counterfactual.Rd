@@ -24,7 +24,7 @@ counterfactual(
 )
 }
 \arguments{
-\item{ownership}{For a \code{TariffGameFit}, a full vector of firm IDs or a
+\item{ownership}{For a \code{TariffGameFit} or \code{\link{armington}} model, a full vector of firm IDs or a
 named update for selected active products. Legacy trade fits do not
 support ownership changes.}
 
@@ -32,7 +32,7 @@ support ownership changes.}
 
 \item{exit}{Products to remove, or a logical active-product vector.}
 
-\item{capacity}{Capacity changes, unsupported unless registered.}
+\item{capacity}{For Armington, a vector of positive quantity limits. Use Inf for no limit.}
 
 \item{tariff}{Post-policy tariff fractions of the buyer price. For example,
 \code{tariff = 0.10} corresponds to a statutory duty of \code{0.10 / 0.90}
@@ -56,7 +56,7 @@ antitrust demand system (moncom, tariff Bertrand/Cournot, second-score
 auction, bargaining, and LogitCap-descended quota); unsupported for
 AIDS and linear/loglin Cournot tariff models, which have no \code{meanval}.}
 
-\item{entry}{An entrant specification. Entry is available through the
+\item{entry}{An entrant specification. Armington entrants require supplyElasticity. Entry is also available through the
 accounting route for its implemented ordinary output models;
 historical \code{TradeFit}, quota, and native coordination entry remain
 unsupported. Entrant extra \code{tariff} overrides the fit's \code{entrant_tariff}

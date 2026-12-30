@@ -119,6 +119,35 @@ tariff would otherwise collect and quota government revenue is zero.
 `summary()` and `compare()` include those rents in producer profit through
 the price received on each unit sold.
 
+## Does competitive supply change the result?
+
+Repeat the exercise with the [Armington beer benchmark](cournot-tariffs.html).
+Each source has unit supply elasticity. Buyers substitute across sources
+with elasticity two and keep beer spending fixed. Match the limits to
+this model's own tariff quantities.
+
+```{r competitive-quota}
+sources <- armington(b$prices, 100 * b$shares, substitution = 2,
+  supplyElasticity = rep(1, nrow(b)), labels = b$product, owner = b$ownerPre)
+tax <- simulate(sources, counterfactual(duty = .25 * imports))
+caps <- calcQuantities(tax, FALSE) / calcQuantities(tax, TRUE)
+caps[!imports] <- Inf
+licenses <- simulate(sources, counterfactual(quota = caps))
+accounts <- function(x) {
+  w <- tariff_welfare(x)
+  c(Producer = w$physical_producer_surplus_delta,
+    Government = w$importing_government_revenue_delta,
+    Buyers = w$monetary_consumer_change)
+}
+knitr::kable(rbind(Tariff = accounts(tax), Quota = accounts(licenses)), digits = 3)
+stopifnot(max(abs(calcPrices(tax, FALSE) - calcPrices(licenses, FALSE))) < 1e-8,
+          abs(sum(accounts(tax)) - sum(accounts(licenses))) < 1e-8)
+```
+
+The matched quotas again reproduce the tariff prices. Free licenses
+transfer the tariff receipts to the constrained sellers. Their marginal
+costs stay the same because they produce the same quantities.
+
 For the value of relaxing a binding limit by one unit, see the
 [quota shadow value derivation](https://github.com/oligopod/trade/blob/master/doc/tariff_game_math.md#the-value-of-relaxing-a-quota).
 For plant capacities see [quantity competition](cournot-tariffs.html).

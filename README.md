@@ -61,13 +61,17 @@ The US International Trade Commission estimated 23.7%. Domestic prices
 stay fixed in the example because producers charge a constant markup
 over constant costs.
 
-With upward-sloping supply, the predicted steel output gain is 1.01%.
+In the [Armington model](https://oligopod.github.io/trade/reference/armington.html),
+buyers substitute among sources and producers adjust supply when prices
+change. The predicted steel output gain is 1.01%.
 Letting manufacturers adjust metal spending and using the Commission's
 industry purchases raises it to 2.17%, matching the published estimate.
 
 From the fitted 2018 market, cutting the steel duty from 25% to 10%
 raises covered import quantities by 19.90% and reduces domestic
-quantities by 0.90% with fixed producer prices.
+quantities by 0.90% with fixed producer prices. With the same demand and
+the Commission's supply elasticities, Armington predicts a 17.94% increase
+in covered imports and a 0.57% decline in domestic output.
 
 [Explore the Section 232 data and calculations](https://oligopod.github.io/trade/reference/section232.html)
 

@@ -52,7 +52,7 @@ the aluminum calibration (elasticity 6.05 versus 1.49). Initial spending
 shares also affect the response. Both declines exceed the USITC's
 model estimates of 29.80 and 23.68 percent, respectively.
 
-A separate worked example uses the supply elasticities in the data
+The \code{\link{armington}} example uses the supply elasticities in the data
 to let producers adjust prices along upward-sloping supply curves.
 There, the 25 percent steel duty raises domestic prices by 0.40 percent
 relative to no duty, compared with the USITC estimate of 0.86 percent.

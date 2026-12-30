@@ -5,7 +5,7 @@
 #'
 #' @param demand A demand-system name, such as \code{"logit"} or \code{"ces"}.
 #' @param conduct A conduct name, such as \code{"bertrand"} or
-#'   \code{"cournot"}.
+#'   \code{"cournot"}. Use \code{"armington"} with \code{"ces"} for competitive supply.
 #' @param variant An implemented model variant. The standard variant is
 #'   \code{"standard"}; \code{"alm"} covers Logit and CES under Bertrand or Cournot competition. Check \code{supportedModels()} for available routes.
 #' @param policy The policy state represented by the legacy model. Supported
@@ -16,7 +16,8 @@
 #' \code{tariff} and \code{quota} for default promotion of a compatible
 #' output fit with \code{\link{as_trade_fit}}. The \code{standard} and
 #' \code{accounting} columns identify available routes. The standard
-#' route keeps ownership fixed. Direct calibration and specification
+#' route keeps ownership fixed except for \code{\link{armington}}, which
+#' tracks ownership and allows changes to the set of sources. Direct calibration and specification
 #' use standard wrappers. Role games require post-merger role IDs.
 #' Ownership changes need not change prices under monopolistic competition.
 #' @return \code{model_spec} returns a small normalized specification containing
@@ -78,6 +79,10 @@ NULL
          variant = "standard", policy = "tariff", class = "TariffMonComCES",
          legacy_calibrator = "monopolistic_competition_tariff", calibrate = TRUE,
          specify = TRUE, simulate = TRUE, tariff = TRUE, quota = FALSE),
+    list(id = "ces::armington", demand = "ces", conduct = "armington",
+         variant = "standard", policy = "tariff", class = "Armington",
+         legacy_calibrator = ".arm_calibrate", calibrate = TRUE,
+         specify = FALSE, simulate = TRUE, tariff = TRUE, quota = FALSE),
     list(id = "ces::cournot", demand = "ces", conduct = "cournot",
          variant = "standard", policy = "tariff", class = "CESCournot",
          legacy_calibrator = "ces.cournot", calibrate = FALSE,
@@ -153,7 +158,7 @@ NULL
   ## required by the legacy Linear/LogLin Cournot tariff class; all other
   ## tariff wrappers and the Logit quota wrapper use product vectors.
   entries <- lapply(entries, function(entry) {
-    entry$promote <- TRUE
+    entry$promote <- entry$conduct != "armington"
     entry$promotion_handler <- if (identical(entry$policy, "quota")) {
       "quota_vector"
     } else if (!isTRUE(entry$calibrate) && !isTRUE(entry$specify)) {
@@ -180,6 +185,10 @@ NULL
     entry$ownership <- entry$costs <- entry$accounting
     entry$entry <- entry$accounting && !role
     entry$exit <- TRUE
+    if (entry$conduct == "armington") {
+      entry$ownership <- entry$costs <- entry$entry <- entry$quota <- TRUE
+    }
+    if (!entry$promote) entry$promotion_handler <- "unsupported"
     entry$observed_synthetic <- if (identical(entry$variant, "standard") &&
         ((identical(entry$policy, "quota") &&
           identical(entry$demand, "logit") &&
@@ -225,7 +234,7 @@ NULL
 .normalize_trade_conduct <- function(conduct) {
   .normalize_trade_name(conduct, c(
     bertrand = "bertrand", nashbertrand = "bertrand",
-    moncom = "moncom", monopolisticcompetition = "moncom",
+    armington = "armington", moncom = "moncom", monopolisticcompetition = "moncom",
     cournot = "cournot", auction2nd = "auction2nd",
     secondscore = "auction2nd", auction = "auction2nd",
     bargaining = "bargaining", stackelberg = "stackelberg",
@@ -325,15 +334,16 @@ supportedModels <- function() {
   names(result) <- fields
   m <- as.data.frame(result, stringsAsFactors = FALSE)
   m$path <- m$simulate
-  m$quality <- (m$accounting & m$entry) |
+  m$quality <- m$conduct == "armington" | (m$accounting & m$entry) |
     (m$default_route == "standard" & m$class %in% .quality_supported_trade_classes)
   m$welfare <- TRUE
   m$validation <- "stationarity"
+  m$validation[m$conduct == "armington"] <- "market_clearing"
   m$validation[m$conduct %in% c("auction2nd", "bargaining")] <- "payment_identity"
   m$validation[m$conduct %in% c("stackelberg", "core_fringe")] <- "role_stationarity"
   m$validation[m$class == "TariffCournot"] <- "quantity_kkt"
   m$validation[m$class == "TariffAIDS"] <- "unavailable"
-  m$validation[m$quota] <- "complementarity"
+  m$validation[m$policy == "quota"] <- "complementarity"
   m$full_check <- "none"
   m$full_check[m$conduct == "bertrand" & m$validation == "stationarity"] <- "curvature"
   m$full_check[m$conduct == "stackelberg"] <- "follower_response"
@@ -343,10 +353,13 @@ supportedModels <- function() {
 .trade_counterfactual_capabilities <- function(spec) {
   entry <- .trade_registry_entry(spec)
   if (is.null(entry)) return(stats::setNames(logical(), character()))
+  if (entry$conduct == "armington")
+    return(c(ownership = TRUE, costs = TRUE, quality = TRUE, entry = TRUE,
+             exit = TRUE, tariff = TRUE, quota = TRUE, capacity = TRUE))
   c(
     ownership = FALSE,
     costs = FALSE,
-    exit = TRUE,
+    exit = entry$exit,
     capacity = FALSE,
     bargaining = FALSE,
     leader = FALSE,

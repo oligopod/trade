@@ -4,13 +4,13 @@
 \title{Tariff welfare accounting}
 \description{
 Summarize physical producer surplus, importing-government revenue, and the
-established antitrust consumer-variation statistic for a \code{TariffGameFit}.
+consumer compensation for a \code{TariffGameFit} or \code{\link{armington}} result.
 }
 \usage{
 tariff_welfare(object)
 }
 \arguments{
-\item{object}{A \code{TariffGameFit} with a stored post-policy state.}
+\item{object}{A \code{TariffGameFit} or simulated \code{Armington} object.}
 }
 \value{
 A named list containing \code{physical_producer_surplus_delta},
@@ -23,8 +23,8 @@ its negative \code{monetary_consumer_change}, and the interpretation fields
 The producer and government changes are physical accounting transfers and are
 reported separately from consumer variation. Consumer variation uses the
 established antitrust convention, in which a positive value is compensation
-required for a price increase. No nationality is inferred and no CES-specific
-quasilinear welfare measure is introduced.
+required for a price increase. No nationality is inferred. Armington integrates aggregate demand
+under quasilinear preferences. Other models retain their original welfare measures.
 }
 \examples{
 b <- antitrust::beer
