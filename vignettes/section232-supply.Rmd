@@ -146,7 +146,9 @@ to the Commission's 4.50%. For steel, it predicts just 1.01% against
 2.17%. Two differences explain the contrast.
 
 **Which purchases count?** We use national totals and treat imports as
-producer receipts. The Commission uses shipments to 33 industries and
+producer receipts. The Commission uses shipments to
+[33 industries](https://oligopod.github.io/trade/reference/section232Industries.html)
+and
 treats covered purchases as including duty. With its industry data and
 elasticities, keeping each industry's metal spending fixed gives output
 gains of 3.36% for aluminum and 0.68% for steel.

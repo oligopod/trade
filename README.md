@@ -71,6 +71,8 @@ quantities by 0.90% with fixed producer prices.
 
 [Explore the Section 232 data and calculations](https://oligopod.github.io/trade/reference/section232.html)
 
+[Explore purchases by 33 downstream industries](https://oligopod.github.io/trade/reference/section232Industries.html)
+
 [Work through the steel duty cut](https://oligopod.github.io/trade/articles/Reference.html#lower-an-existing-steel-tariff)
 
 [Compare both supply assumptions with the USITC estimates](https://oligopod.github.io/trade/articles/section232-supply.html)

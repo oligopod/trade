@@ -81,6 +81,10 @@ and \code{pre = FALSE} reads the simulated market at 10 percent.
 Resimulating from the fitted market at 25 percent gives zero change.
 }
 \seealso{
+\code{\link{section232Industries}} gives the annual purchases and output of
+the 33 downstream industries for 2018 through 2021.
+
+
 \code{\link{calcPrices}}, \code{\link{calcQuantities}}, and
 \href{https://oligopod.github.io/trade/articles/Reference.html#lower-an-existing-steel-tariff}{Who pays a tariff?}
 (\code{vignette("Reference", package = "trade")}).

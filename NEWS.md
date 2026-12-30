@@ -1,3 +1,8 @@
+# trade 0.9.1.9013
+
+- Add `section232Industries`, the annual purchases and production data
+  for the 33 downstream industries in the USITC's Section 232 model.
+
 # trade 0.9.1.9012
 
 - Explain why fixed spending understates the steel output response and why
