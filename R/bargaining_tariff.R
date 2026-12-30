@@ -13,8 +13,8 @@
 #' @param owner Required. EITHER a vector of length k whose values indicate which firm produced a product before the tariff OR a k x k matrix of pre-tariff ownership shares.
 #' @param diversions  A k x k matrix of diversion ratios with diagonal elements equal to -1. Default is missing, in which case diversion according to revenue share is assumed.
 #' @param mktElast A negative number equal to the industry baseline price elasticity. Default is NA .
-#' @param insideSize An integer equal to total baseline units sold.
-#' If shares sum to one, this also equals the size of the market.
+#' @param insideSize Total baseline units sold for Logit or total baseline
+#' spending on the modeled products at buyer prices for CES.
 #' @param tariffPre  A vector of length k where each element equals the \strong{current} \emph{ad valorem} tariff
 #' (expressed as a proportion of the consumer price) imposed on each product. Default is 0, which assumes no tariff.
 #' @param tariffPost  A vector of length k where each element equals the \strong{new}  \emph{ad valorem} tariff
@@ -44,8 +44,8 @@
 #' With observed prices, the CES calculation converts quantity shares to
 #' revenue shares that sum to one across the listed products. This leaves
 #' no revenue share for an outside good. If the input shares sum to less
-#' than one, the default outside-good normalization can therefore fail
-#' during calibration. Rescaling the inputs to sum to one would discard
+#' than one, the default outside-good normalization is unavailable
+#' and calibration stops. Rescaling the inputs to sum to one would discard
 #' the outside option and change the economic question.
 #'
 #' @seealso \code{\link{bertrand_tariff}} to simulate the effects of a tariff under a Bertrand pricing game and \code{\link{monopolistic_competition_tariff}} to simulate the effects of a tariff under monopolistic competition.
@@ -109,6 +109,10 @@ bargaining_tariff <- function(
 
   if (all(!is.na(prices))) {
     shares_revenue <- prices * shares_quantity / sum(prices * shares_quantity)
+    if (demand == "ces" && is.na(normIndex)) {
+      stop("CES bargaining with observed prices cannot normalize to an outside good. ",
+           "Use quantity shares summing to one only for a market without an outside good.")
+    }
   }
 
   if (missing(priceStart)) priceStart <- prices
@@ -157,7 +161,7 @@ bargaining_tariff <- function(
       priceOutside = priceOutside,
       priceStart = priceStart,
       diversion = diversions,
-      shareInside = sum(shares_revenue),
+      shareInside = if (all(!is.na(prices))) 1 else sum(shares_revenue),
       bargpowerPre = bargpowerPre,
       bargpowerPost = bargpowerPost,
       normIndex = normIndex,

@@ -19,9 +19,11 @@ conversion_fixture <- function(demand, conduct, variant) {
   if (variant == "alm") args$mktElast <- -2
   if (conduct == "moncom") args$owner <- NULL
   if (conduct == "bargaining") {
-    sales <- if (demand == "ces") p * q else q
-    args$shares <- .8 * sales / sum(sales)
-    args$insideSize <- sum(sales)
+    # Both inputs are quantity shares. CES converts them to revenue
+    # shares within the modeled products. Only Logit has an outside good here.
+    args$shares <- q / sum(q)
+    if (demand == "logit") args$shares <- .8 * args$shares
+    args$insideSize <- if (demand == "ces") sum(p * q) else sum(q)
     args$quantities <- NULL
     args$bargpowerPre <- rep(.6, length(p))
   }
@@ -99,4 +101,28 @@ test_that("roundoff above a unit share does not block auction round trips", {
   expect_equal(calcQuantities(auction), calcQuantities(f))
   back <- conversion_call(respecify(auction, conduct = "bertrand"))
   expect_equal(calcQuantities(back), calcQuantities(f))
+})
+
+test_that("market totals decide whether monopolistic competition has an outside good", {
+  q <- c(.1, .2, .3, .4, .4)
+  for (d in c("logit", "ces")) {
+    fit <- function(...) calibrate(d, "moncom", prices = rep(1, 5),
+      quantities = q, margins = rep(.3, 5), ...)
+    full <- fit()
+    expect_equal(full@model@shareInside, 1, tolerance = 0)
+    expect_equal(full@model@normIndex, 1)
+    expect_equal(unname(calcQuantities(full)), q)
+    outside <- fit(mktSize = sum(q) + 1e-8)
+    expect_true(is.na(outside@model@normIndex))
+    expect_lt(outside@model@shareInside, 1)
+    expect_equal(unname(calcQuantities(outside)), q)
+  }
+})
+
+test_that("CES bargaining uses quantity shares and buyer spending", {
+  f <- conversion_fixture("ces", "bargaining", "standard")
+  expect_equal(unname(calcQuantities(f)), c(6.6, 17.2, 25.3, 18.7, 9.9, 22.3))
+  expect_error(calibrate("ces", "bargaining", prices = c(2, 2.2, 2.4),
+      shares = c(.3, .25, .2), margins = c(.3, .2, .25),
+      owner = LETTERS[1:3], insideSize = 100), "outside good")
 })
