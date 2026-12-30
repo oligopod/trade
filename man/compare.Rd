@@ -45,6 +45,9 @@ Cournot, second-score auctions and bargaining. For auctions and bargaining,
 consumer welfare is missing if the installed antitrust package supplies
 only a scalar Logit welfare method. Profit is net of tariffs. Government revenue is
 the importing government transfer and welfare is minus monetary compensation.
+For differentiated input markets, profit is the buyer's marginal value less
+the retained payment, times quantity. Input prices have their own unit.
+Consumer welfare is unavailable for these input-market comparisons.
 
 In second-score auctions, the price is conditional on winning and the
 quantity is the winning probability times the number of auctions.

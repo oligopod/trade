@@ -1,5 +1,10 @@
 # trade 0.9.1.9019
 
+- BLP bargaining excludes withdrawn products from the payment equations.
+  Bargaining fits accept a vector of bargaining powers in policy steps.
+  Differentiated input comparisons report buyer surplus with the correct
+  sign and distinguish input prices from output prices.
+
 - Tariff AIDS now reports budget-share stationarity and price consistency
   checks for calibrated models, solved scenarios and paths.
 

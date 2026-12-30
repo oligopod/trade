@@ -78,4 +78,11 @@ test_that("input BLP comparison values the buyer's marginal surplus", {
   expect_equal(products$post, expected, tolerance = 1e-6)
   expect_true(all(products$unit[products$outcome == "price"] == "input price"))
   expect_true(is.na(compare(result, outcomes = "consumer_welfare")$delta))
+
+  tau <- c(.05, .08, .1)
+  changed <- simulate(fit, tariffPost = tau)
+  q <- calcQuantities(changed, FALSE)
+  markdown <- p + markdown - (1 - tau) * changed@pricePost
+  expect_equal(compare(changed, market = FALSE, outcomes = "profit")$post,
+               unname(q * markdown), tolerance = 1e-6)
 })

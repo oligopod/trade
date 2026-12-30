@@ -12,11 +12,13 @@
        government_revenue = tau * gross)
 }
 
-.tariff_product_accounts <- function(price, quantity, tau, physical_cost) {
+.tariff_product_accounts <- function(price, quantity, tau, physical_cost, output = TRUE) {
   receipts <- .tariff_receipts(price, quantity, tau)
   retained <- .tariff_retention(tau) * price
-  unit <- retained - physical_cost
-  profit <- receipts$net_revenue - physical_cost * quantity
+  # For input games the cost slot holds the buyer's marginal value.
+  # The bargaining/price equations use the retained payment in both games.
+  unit <- if (output) retained - physical_cost else physical_cost - retained
+  profit <- unit * quantity
   # An entrant or exited product can have a missing price or cost in one stage.
   profit[which(quantity == 0)] <- 0
   receipts$producer_profit <- profit
@@ -43,7 +45,8 @@
       q <- calcShares(object, pre, revenue = FALSE)
     }
     if (!pre) q[!object@subset] <- 0
-    accounts <- .tariff_product_accounts(price, q, tau, .tariff_physical_cost(kappa, tau))
+    accounts <- .tariff_product_accounts(price, q, tau, .tariff_physical_cost(kappa, tau),
+                                         output = object@output)
     names(accounts$producer_profit) <- object@labels
   }
   accounts
