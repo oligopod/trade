@@ -3,16 +3,19 @@
 \docType{data}
 \title{U.S. steel and aluminum tariffs in 2018}
 \description{
-How much did buyers switch away from covered imports? Compare the estimated
-effects in \insertCite{USITC2023section232;textual}{trade} with a CES model in
-which each origin supplies varieties at constant marginal cost.
+On March 23, 2018, the United States imposed Section 232 tariffs of
+25 percent on covered steel imports and 10 percent on covered aluminum
+imports. Why might buyers switch away from aluminum imports more sharply
+despite the lower tariff? The example compares US International Trade
+Commission (USITC) estimates with a constant elasticity of substitution
+(CES) model.
 }
 \usage{section232}
 \format{A data frame with two rows, one for each \code{metal}.
 \code{domestic} and \code{imports} are domestic production and import values
 in millions of dollars. \code{covered} is the fraction of import value
 subject to the Section 232 duty. \code{duty} is the statutory ad valorem
-rate. \code{substitution} is the elasticity of substitution across sources.
+rate as a fraction (0.25 means 25 percent). \code{substitution} is the elasticity of substitution across sources.
 \code{domesticSupply} and \code{importSupply} are the Commission's supply
 elasticities. \code{domesticPriceEffect} and \code{coveredQuantityEffect}
 are the Commission's estimated percentage changes from imposing each
@@ -44,12 +47,11 @@ duty, so their price change is zero by construction. The tariff passes
 through fully to buyers of covered imports. The supply elasticities in
 the data describe the Commission's model and do not enter the example.
 
-The covered quantity response depends on substitution across sources
-and the initial spending shares. The model predicts a larger decline
-for aluminum than for steel despite the lower duty on aluminum. Buyers
-can switch sources more easily in the aluminum calibration (elasticity
-6.05 versus 1.49). For both metals the decline exceeds the Commission's
-2018 estimate. These benchmarks are themselves model estimates.
+Covered imports fall by 38.28 percent for aluminum and 27.12 percent
+for steel in the example. Buyers can switch suppliers more easily in
+the aluminum calibration (elasticity 6.05 versus 1.49). Initial spending
+shares also affect the response. Both declines exceed the USITC's
+model estimates of 29.80 and 23.68 percent, respectively.
 }
 \references{\insertAllCited{}}
 \examples{
