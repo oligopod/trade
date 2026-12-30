@@ -417,6 +417,7 @@ supportedModels <- function() {
 }
 
 .trade_transition_metadata <- function(from, to) {
+  if ("armington" %in% c(from$conduct, to$conduct)) return(.arm_transition(from, to))
   if (.trade_registry_entry(from)$promotion_handler == "tariff_reuse") {
     stop("Promotion-only tariff games must be respecified at the source before promotion.")
   }

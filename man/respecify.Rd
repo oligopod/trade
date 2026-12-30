@@ -43,6 +43,16 @@ auctions use fitted win probabilities, including when the market has
 no outside good. For promotion-only tariff games, change the source
 model first and then promote it again.
 
+Armington and standard CES Bertrand or monopolistic competition
+can share a fitted market with fixed spending, no outside good, a
+substitution elasticity above one and full ownership groups. Bertrand
+requires at least two owners. CES marginal costs must be positive.
+The conversion keeps source labels, buyer
+prices, quantities, tariffs and ownership. It derives new marginal costs
+under the target pricing rule. When moving into Armington, supply
+\code{supplyElasticity} for every source, even on the return trip. The other
+models discard these elasticities. The baseline alone cannot identify them.
+
 \code{respecify()} is an S4 generic owned by \pkg{antitrust}; this method
 dispatches on \code{object}'s class \code{TradeFit}.
 }
@@ -53,6 +63,14 @@ fit <- calibrate("logit", "bertrand", prices = c(2, 2.2, 2.4),
 # shares is expected because only BLP needs them for the contraction mapping.
 moncom <- respecify(fit, conduct = "moncom")
 rbind(bertrand = calcMC(fit), moncom = calcMC(moncom))
+
+a <- armington(c(1, 1.25, 1), c(120, 19, 23), 1.49, c(2.5, 15, 15),
+               tariffPre = tariff_rate(c(0, .25, 0)))
+b <- respecify(a, conduct = "bertrand")
+m <- respecify(a, conduct = "moncom")
+back <- respecify(b, conduct = "armington", supplyElasticity = c(2.5, 15, 15))
+rbind(armington = calcQuantities(back), bertrand = calcQuantities(b),
+      moncom = calcQuantities(m))
 }
 \seealso{
 \code{\link[=specify]{specify()}}, \code{\link[=update.TradeFit]{update.TradeFit()}}

@@ -835,6 +835,16 @@ update.TradeFit <- function(object, ..., evaluate = TRUE) {
 #' no outside good. For promotion-only tariff games, change the source
 #' model first and then promote it again.
 #'
+#' Armington and standard CES Bertrand or monopolistic competition
+#' can share a fitted market with fixed spending, no outside good, a
+#' substitution elasticity above one and full ownership groups. Bertrand
+#' requires at least two owners. CES marginal costs must be positive.
+#' The conversion keeps source labels, buyer
+#' prices, quantities, tariffs and ownership. It derives new marginal costs
+#' under the target pricing rule. When moving into Armington, supply
+#' `supplyElasticity` for every source, even on the return trip. The other
+#' models discard these elasticities. The baseline alone cannot identify them.
+#'
 #' `respecify()` is an S4 generic owned by \pkg{antitrust}; this method
 #' dispatches on `object`'s class `TradeFit`.
 #'
@@ -858,6 +868,14 @@ update.TradeFit <- function(object, ..., evaluate = TRUE) {
 #' # shares is expected because only BLP needs them for the contraction mapping.
 #' moncom <- respecify(fit, conduct = "moncom")
 #' rbind(bertrand = calcMC(fit), moncom = calcMC(moncom))
+#'
+#' a <- armington(c(1, 1.25, 1), c(120, 19, 23), 1.49, c(2.5, 15, 15),
+#'                tariffPre = tariff_rate(c(0, .25, 0)))
+#' b <- respecify(a, conduct = "bertrand")
+#' m <- respecify(a, conduct = "moncom")
+#' back <- respecify(b, conduct = "armington", supplyElasticity = c(2.5, 15, 15))
+#' rbind(armington = calcQuantities(back), bertrand = calcQuantities(b),
+#'       moncom = calcQuantities(m))
 #' @export
 setMethod("respecify", "TradeFit", function(object, demand = NULL,
                                             conduct = NULL, variant = NULL,
@@ -868,7 +886,7 @@ setMethod("respecify", "TradeFit", function(object, demand = NULL,
     stop("respecify() transition arguments must be named")
   }
   unsupported <- setdiff(
-    names(supplied), c("alpha", "gamma", "nests", "sigma", "bargpowerPre")
+    names(supplied), c("alpha", "gamma", "nests", "sigma", "bargpowerPre", "supplyElasticity")
   )
   if (length(unsupported)) {
     stop("unsupported respecify() transition argument(s): ",
@@ -886,6 +904,10 @@ setMethod("respecify", "TradeFit", function(object, demand = NULL,
     stop("respecify() requires a different registered model specification")
   }
   transition <- .trade_transition_entry(source, target)
+  if (identical(transition$handler, "armington"))
+    return(.arm_respecify(object, target, transition, supplied))
+  if ("supplyElasticity" %in% names(supplied))
+    stop("supplyElasticity applies only to conversions into Armington.")
   demand_arguments <- intersect(
     names(supplied), c("alpha", "gamma", "nests", "sigma")
   )

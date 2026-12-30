@@ -67,6 +67,13 @@ a \code{CounterfactualPath} for successive changes. Use \code{update()}
 to recalibrate. The elasticities must be supplied independently of any
 observed margins.
 }
+\section{Changing the pricing assumption}{
+Use \code{respecify(fit, conduct = "moncom")} or
+\code{respecify(fit, conduct = "bertrand")} to hold fitted purchases
+fixed and recover costs under another pricing rule. For the reverse
+direction supply one supply elasticity per source. See
+\code{\link{respecify}} for the conditions and a worked example.
+}
 \details{
 With fitted spending shares \eqn{w_i}, substitution elasticity \eqn{s}
 and buyer price ratios \eqn{b_i}, the CES index relative to baseline is
