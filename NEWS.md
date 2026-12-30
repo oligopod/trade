@@ -1,3 +1,11 @@
+# trade 0.9.1.9018
+
+- Monopolistic competition determines the inside share from market totals.
+  Rounding the sum of product shares could introduce a spurious outside
+  good and change purchases after a switch to a second-score auction.
+- CES bargaining with observed prices now explains why an outside-good
+  normalization is unavailable before attempting to solve the model.
+
 # trade 0.9.1.9017
 
 - `respecify()` now switches between Armington and either standard CES

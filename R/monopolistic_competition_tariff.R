@@ -90,6 +90,11 @@ mcDelta <- rep(0, nprods) # Physical costs are fixed; retention supplies the wed
 if(demand == "logit"){ shares <-  quantities/mktSize}
 else {shares <- prices*quantities/mktSize}
 
+# Use market totals directly. Summing product shares can put an entire
+# market just above or below one and introduce a spurious outside good.
+shareInside <- insideSize / mktSize
+normIndex <- if (shareInside == 1) 1L else NA_integer_
+
 if(any(shares>1)) {stop("some shares are greater than 1. Check that 'mktSize' is set correctly.")}
 
 
@@ -110,8 +115,8 @@ result <-   switch(demand,
                      subset=subset,
                      priceOutside=priceOutside,
                      priceStart=prices,
-                     normIndex=ifelse(sum(shares) == 1,1,NA),
-                     shareInside= sum(shares),
+                     normIndex=normIndex,
+                     shareInside=shareInside,
                      tariffPre=tariffPre,
                      tariffPost=tariffPost,
                      insideSize = insideSize,
@@ -127,8 +132,8 @@ result <-   switch(demand,
                      subset=subset,
                      priceOutside=priceOutside,
                      priceStart=prices,
-                     normIndex=ifelse(sum(shares) == 1,1,NA),
-                     shareInside= sum(shares),
+                     normIndex=normIndex,
+                     shareInside=shareInside,
                      tariffPre=tariffPre,
                      tariffPost=tariffPost,
                      insideSize = insideSize,

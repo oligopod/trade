@@ -86,7 +86,7 @@ setMethod(
 
     ## if sum of shares is less than 1, add numeraire
     if(is.na(idx)){
-      idxShare <- 1 - sum(shares)
+      idxShare <- 1 - shareInside
       idxPrice <- object@priceOutside
     }
     else{

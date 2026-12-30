@@ -43,8 +43,8 @@ A margin of 0.20 means 20 percent. Use NA for a missing margin.}
 
 \item{mktElast}{A negative number equal to the industry baseline price elasticity. Default is NA .}
 
-\item{insideSize}{An integer equal to total baseline units sold.
-If shares sum to one, this also equals the size of the market.}
+\item{insideSize}{Total baseline units sold for Logit or total baseline
+spending on the modeled products at buyer prices for CES.}
 
 \item{diversions}{A k x k matrix of diversion ratios with diagonal elements equal to -1. Default is missing, in which case diversion according to revenue share is assumed.}
 
@@ -92,8 +92,8 @@ a fraction \eqn{1-\tau} of the buyer price. Ownership stays fixed.
 With observed prices, the CES calculation converts quantity shares to
 revenue shares that sum to one across the listed products. This leaves
 no revenue share for an outside good. If the input shares sum to less
-than one, the default outside-good normalization can therefore fail
-during calibration. Rescaling the inputs to sum to one would discard
+than one, the default outside-good normalization is unavailable
+and calibration stops. Rescaling the inputs to sum to one would discard
 the outside option and change the economic question.
 }
 \examples{
