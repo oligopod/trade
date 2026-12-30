@@ -2,16 +2,29 @@
 #'@description Summary methods for the \code{TariffBertrand}, \code{QuotaBertrand}, \code{TariffLogitCournotModels}, and \code{TariffCournot} classes
 #' @name summary-methods
 #' @param object an instance of class  \code{TariffBertrand}, \code{QuotaBertrand}, \code{TariffLogitCournotModels}, or \code{TariffCournot}
-#' @param revenue When TRUE, returns revenues, when FALSE returns quantities. Default is FALSE.
-#' @param levels When TRUE returns changes in levels rather than percents and quantities rather than shares, when FALSE, returns
-#' changes as a percent and shares rather than quantities. Default is FALSE.
+#' @param revenue If TRUE, report revenue shares or revenue levels. If FALSE
+#' (default), report quantity shares or quantities sold.
+#' @param levels If TRUE, report output levels and changes in price and output
+#' in their original units in the product or plant detail. If FALSE (default),
+#' report output shares and relative percentage changes.
 #' @param parameters When TRUE, displays demand and cost parameters. Default is FALSE.
 #' @param market When TRUE, displays aggregate effects of a tariff or quota.
 #' When FALSE displays product-specific (or in the case of Cournot, plant-specific) effects.
 #' Default is FALSE
-#' @param insideOnly When TRUE, rescales shares on inside goods to sum to 1. Default is TRUE.
-#' @param digits Number of digits to report. Default is 2.
-#' @details The domestic and foreign groups use policy exposure as a proxy
+#' @param insideOnly When TRUE (default), rescales shares across products to
+#' sum to 100% in each period.
+#' @param digits Print precision. For product or plant detail, this is the
+#' number of decimal places. Default is 3.
+#' @details In the default product or plant detail, the before and after
+#' shares are expressed as percentages. The relative change in share
+#' (`outputDelta`, or `outDelta` for Cournot plant detail) is
+#' \eqn{100(s_{post}/s_{pre} - 1)}. Subtract `sharesPre` from `sharesPost`
+#' for the change in percentage points. To calculate the relative change in
+#' units sold, use `calcQuantities()` before and after the policy, or divide
+#' `quantityPost` by `quantityPre` from the `levels = TRUE` detail, subtract
+#' one, and multiply by 100.
+#'
+#' The domestic and foreign groups use policy exposure as a proxy
 #' for origin. The foreign group (marked with an asterisk in \code{isForeign})
 #' includes products with a positive tariff in either period. For quotas it
 #' includes products with a finite ceiling in either period, even if the ceiling
@@ -43,6 +56,7 @@
 #' \code{levels = TRUE}. The Paasche index uses post-policy quantities to
 #' weight prices in both periods.
 #' @return Prints either market or product/plant-level summary and invisibly returns a data frame containing the same information.
+#' @md
 #'@include TariffClasses.R
 NULL
 .trade_weighted_change <- function(change, weights) {
@@ -79,7 +93,7 @@ NULL
   result
 }
 
-.trade_summary_notes <- function(object, market, levels, revenue, parameters, digits) {
+.trade_summary_notes <- function(object, market, levels, parameters, digits) {
   exposure <- if (is(object, "QuotaBertrand")) {
     "a finite quota in either period, even if it never binds"
   } else {
@@ -92,9 +106,9 @@ NULL
         else "The marker follows the tariff schedule, including periods when the product is unavailable.\n")
   }
   cat("Policy exposure is a proxy for origin. It does not establish supplier nationality.\n")
-  if (!market) {
-    cat(if (levels) "\tDeltas are level changes.\n" else "\tDeltas are percent changes.\n")
-    cat(if (revenue) "\tOutput is based on revenues.\n" else "\tOutput is based on units sold.\n")
+  if (!market && !levels) {
+    cat("Share change is relative to the pre-policy share.\n")
+    cat("Subtract the pre-policy share from the post-policy share for the change in percentage points.\n")
   }
   cat("\n\n")
   if (parameters) {
@@ -112,9 +126,37 @@ NULL
   }
 }
 
+.trade_print_product_summary <- function(results, revenue, levels, digits, row.names) {
+  output <- if (revenue) "Revenue" else "Quantity"
+  output_field <- if (revenue) "revenue" else "quantity"
+  if (!levels) {
+    output <- paste(output, "share")
+    output_field <- "shares"
+  }
+  unit <- if (!levels) "(%)" else if (revenue) "(value units)" else "(units)"
+  labels <- c(
+    pricePre = "Price pre (per unit)",
+    pricePost = "Price post (per unit)",
+    priceDelta = if (levels) "Price change (per unit)" else "Price change (%)",
+    stats::setNames(paste(output, c("pre", "post"), unit),
+                    paste0(output_field, c("Pre", "Post"))),
+    outputDelta = paste(output, "change", unit),
+    outDelta = paste(output, "change", unit),
+    tariffPre = "Tariff pre (% of buyer price)",
+    tariffPost = "Tariff post (% of buyer price)",
+    quotaPre = "Quota pre (% of baseline quantity)",
+    quotaPost = "Quota post (% of baseline quantity)"
+  )
+  fields <- intersect(names(results), names(labels))
+  names(results)[match(fields, names(results))] <- labels[fields]
+  numeric <- vapply(results, is.numeric, logical(1))
+  results[numeric] <- lapply(results[numeric], formatC, digits = digits, format = "f")
+  print(results, row.names = row.names, right = TRUE)
+}
+
 .trade_product_summary <- function(object, revenue = FALSE, levels = FALSE,
                                    parameters = FALSE, market = FALSE,
-                                   insideOnly = TRUE, digits = 2) {
+                                   insideOnly = TRUE, digits = 3) {
   quota <- is(object, "QuotaBertrand")
   if (quota) {
     policy <- data.frame(quotaPre = object@quotaPre, quotaPost = object@quotaPost)
@@ -166,14 +208,16 @@ NULL
 
   cat("\n", if (quota) "Quota" else "Tariff", " simulation results under '",
       class(object), "' demand\n\n", sep = "")
-  old <- options(width = if (market) 25 else 100)
+  old <- options(width = if (market) 25 else 120)
   on.exit(options(old))
-  print(round(results, digits), digits = digits, row.names = !market)
-  if (!market) {
+  if (market) {
+    print(round(results, digits), digits = digits, row.names = FALSE)
+  } else {
+    .trade_print_product_summary(results, revenue, levels, digits, row.names = TRUE)
     results <- cbind(isForeign, results)
     rownames(results) <- object@labels
   }
-  .trade_summary_notes(object, market, levels, revenue, parameters, digits)
+  .trade_summary_notes(object, market, levels, parameters, digits)
   invisible(results)
 }
 
@@ -193,7 +237,7 @@ setMethod("summary", "QuotaBertrand", .trade_product_summary)
 setMethod(
   f= "summary",
   signature= "TariffCournot",
-  definition=function(object,market=FALSE,revenue=FALSE,levels=FALSE,parameters=FALSE,digits=2){
+  definition=function(object,market=FALSE,revenue=FALSE,levels=FALSE,parameters=FALSE,digits=3){
 
     pricePre <- object@pricePre
     pricePost <- object@pricePost
@@ -241,12 +285,14 @@ setMethod(
 
     cat("\nTariff simulation results under '",class(object),"' demand:\n\n",sep="")
 
-    old <- options(width = 110, scipen = 999)
+    old <- options(width = 120, scipen = 999)
     on.exit(options(old))
-    print(format(results, digits = digits), row.names = FALSE)
     if (market) {
+      print(format(results, digits = digits), row.names = FALSE)
       cat("Total producer profit change ($) ", format(welfare$total, digits = digits), "\n", sep = "")
+    } else {
+      .trade_print_product_summary(results, revenue, levels, digits, row.names = FALSE)
     }
-    .trade_summary_notes(object, market, levels, revenue, parameters, digits)
+    .trade_summary_notes(object, market, levels, parameters, digits)
     invisible(results)
   })

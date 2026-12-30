@@ -22,18 +22,37 @@
 #'
 #' @details Convert a statutory duty to a buyer-price fraction with
 #' \code{\link[antitrust]{tariff_rate}}. For example, \code{tariff_rate(.25)}
-#' gives .20. Supply this fraction once for each new policy or entrant, and
-#' use zero for duty-free entries.
+#' gives .20. In \code{\link{counterfactual}}, you can supply the statutory
+#' rate as \code{duty} or the converted fraction as \code{tariff}. For
+#' example, \code{duty = .25} and \code{tariff = .20} describe the same
+#' policy. Use zero for duty-free entries.
 #' Use \code{\link[antitrust]{checkEquilibrium}} to check stored tariff
 #' and quota outcomes. The basic checks include tariff retention or capacity
 #' and complementarity as applicable. The full check also differentiates
 #' retained portfolio profits for supported Bertrand models.
 #' A newly promoted \code{\link{TariffGameFit}} checks the baseline only.
 #' After simulation, \code{checkEquilibrium(taxed, level = "full")} checks
-#' both the baseline and the policy outcome. For a path step the baseline
+#' both the baseline and the policy outcome. For a \code{TariffGameFit} path step the baseline
 #' is the preceding market. Examine the stage and status columns.
 #' For price effects use \code{calcPriceDelta(taxed)} on the wrapper so
 #' that any step-specific baseline is respected.
+#'
+#' @section Prices and quantities:
+#' On a simulation result, \code{calcPrices(object, pre = TRUE)} and
+#' \code{calcQuantities(object, pre = TRUE)} read the baseline buyer prices
+#' and quantities. This is the default. Use \code{pre = FALSE} for the
+#' simulated outcome. Buyer prices include duty. Quantities use the
+#' fitted market's units.
+#'
+#' For a multi-step tariff change, select each step with \code{result_at()}.
+#' On the standard route, \code{pre = TRUE} still refers to the fitted
+#' market. On the accounting route (\code{TariffGameFit}), it refers to
+#' the market just before that step. To compare successive outcomes on
+#' either route, use \code{pre = FALSE} for both steps.
+#'
+#' See \code{\link{section232}} for a before-and-after comparison and
+#' \code{\link{tariff_accounts}} for buyer prices and sellers' net receipts
+#' in the same report.
 #' @name antitrust-reexports
 #' @aliases tariff_rate
 #' @importFrom antitrust tariff_rate
@@ -44,6 +63,12 @@ NULL
 #' @export
 #' @importFrom antitrust calcPriceDelta
 antitrust::calcPriceDelta
+
+#' @rdname antitrust-reexports
+antitrust::calcPrices
+
+#' @rdname antitrust-reexports
+antitrust::calcQuantities
 
 #' @rdname antitrust-reexports
 #' @export

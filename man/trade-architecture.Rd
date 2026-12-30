@@ -20,6 +20,9 @@ quantities, revenues, costs, margins and producer surplus through the
 corresponding antitrust methods supported by its economic model. Use
 simulate() for the post-policy state. Promoted TariffGameFit results
 retain their own pre- and post-policy accounts.
+On standard tariff and quota paths, the baseline remains the fitted
+market. To compare successive outcomes, use \code{pre = FALSE} on
+both results selected with \code{result_at()}.
 
   The trade architecture separates construction of a baseline structural
   model from policy counterfactual simulation.  Existing trade S4 objects
@@ -60,7 +63,9 @@ specify(demand, conduct = NULL, prices, parameters,
     \code{specify}.}
   \item{tariffPost}{A post-policy tariff vector (or plant-by-product matrix
     for Linear and LogLin Cournot) or a \code{\link{counterfactual}()} object.
-    Supply fractions of the buyer price and use zero for a duty-free entry.}
+    Supply fractions of the buyer price and use zero for a duty-free entry.
+    To specify statutory rates, pass a \code{\link{counterfactual}()}
+    constructed with \code{duty}.}
   \item{quotaPost}{A post-policy quota vector.}
   \item{subset}{A logical vector selecting products in the post-policy market.}
   \item{priceStart}{Optional post-policy price starting values.}

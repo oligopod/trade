@@ -15,7 +15,7 @@
   parameters = FALSE,
   market = FALSE,
   insideOnly = TRUE,
-  digits = 2
+  digits = 3
 )
 
 \S4method{summary}{TariffLogitCournotModels}(
@@ -25,7 +25,7 @@
   parameters = FALSE,
   market = FALSE,
   insideOnly = TRUE,
-  digits = 2
+  digits = 3
 )
 
 \S4method{summary}{QuotaBertrand}(
@@ -35,7 +35,7 @@
   parameters = FALSE,
   market = FALSE,
   insideOnly = TRUE,
-  digits = 2
+  digits = 3
 )
 
 \S4method{summary}{TariffCournot}(
@@ -44,16 +44,18 @@
   revenue = FALSE,
   levels = FALSE,
   parameters = FALSE,
-  digits = 2
+  digits = 3
 )
 }
 \arguments{
 \item{object}{an instance of class  \code{TariffBertrand}, \code{QuotaBertrand}, \code{TariffLogitCournotModels}, or \code{TariffCournot}}
 
-\item{revenue}{When TRUE, returns revenues, when FALSE returns quantities. Default is FALSE.}
+\item{revenue}{If TRUE, report revenue shares or revenue levels. If FALSE
+(default), report quantity shares or quantities sold.}
 
-\item{levels}{When TRUE returns changes in levels rather than percents and quantities rather than shares, when FALSE, returns
-changes as a percent and shares rather than quantities. Default is FALSE.}
+\item{levels}{If TRUE, report output levels and changes in price and output
+in their original units in the product or plant detail. If FALSE (default),
+report output shares and relative percentage changes.}
 
 \item{parameters}{When TRUE, displays demand and cost parameters. Default is FALSE.}
 
@@ -61,9 +63,11 @@ changes as a percent and shares rather than quantities. Default is FALSE.}
 When FALSE displays product-specific (or in the case of Cournot, plant-specific) effects.
 Default is FALSE}
 
-\item{insideOnly}{When TRUE, rescales shares on inside goods to sum to 1. Default is TRUE.}
+\item{insideOnly}{When TRUE (default), rescales shares across products to
+sum to 100\% in each period.}
 
-\item{digits}{Number of digits to report. Default is 2.}
+\item{digits}{Print precision. For product or plant detail, this is the
+number of decimal places. Default is 3.}
 }
 \value{
 Prints either market or product/plant-level summary and invisibly returns a data frame containing the same information.
@@ -72,6 +76,15 @@ Prints either market or product/plant-level summary and invisibly returns a data
 Summary methods for the \code{TariffBertrand}, \code{QuotaBertrand}, \code{TariffLogitCournotModels}, and \code{TariffCournot} classes
 }
 \details{
+In the default product or plant detail, the before and after
+shares are expressed as percentages. The relative change in share
+(\code{outputDelta}, or \code{outDelta} for Cournot plant detail) is
+\eqn{100(s_{post}/s_{pre} - 1)}. Subtract \code{sharesPre} from \code{sharesPost}
+for the change in percentage points. To calculate the relative change in
+units sold, use \code{calcQuantities()} before and after the policy, or divide
+\code{quantityPost} by \code{quantityPre} from the \code{levels = TRUE} detail, subtract
+one, and multiply by 100.
+
 The domestic and foreign groups use policy exposure as a proxy
 for origin. The foreign group (marked with an asterisk in \code{isForeign})
 includes products with a positive tariff in either period. For quotas it

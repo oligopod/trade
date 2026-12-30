@@ -13,7 +13,9 @@
 #' `Counterfactual`. Demand, conduct, and model variants are deliberately
 #' not counterfactual fields; use `update()` or `respecify()` for those
 #' changes. Use `add_step()` to append further, sequential steps, including
-#' steps from a previously constructed proposal.
+#' steps from a previously constructed proposal. For example,
+#' `add_step(proposal, duty = c(0.10, 0, 0))` sets a 10% statutory duty on
+#' the first product in the next step.
 #'
 #' @param ownership For a `TariffGameFit`, a full vector of firm IDs or a
 #'   named update for selected active products. Legacy trade fits do not
@@ -21,8 +23,10 @@
 #' @param costs Proportional cost changes for supported models. Name products to update a subset. A value of -0.1 reduces cost by ten percent.
 #' @param exit Products to remove, or a logical active-product vector.
 #' @param capacity Capacity changes, unsupported unless registered.
-#' @param tariff Buyer-price fractions. Convert statutory rates once with
-#'   `tariff_rate()` before constructing the proposal.
+#' @param tariff Post-policy tariff fractions of the buyer price. For example,
+#'   `tariff = 0.10` corresponds to a statutory duty of `0.10 / 0.90`
+#'   (about 11.11%). Supply either `tariff` or `duty`. Use zero for
+#'   duty-free entries.
 #' @param quota A post-counterfactual quota vector.
 #' @param bargaining Bargaining-parameter changes, unsupported unless registered.
 #' @param leader Post-change leader firm IDs for Stackelberg models. Supply the new IDs when ownership changes.
@@ -46,6 +50,10 @@
 #' @param core Core-firm IDs for native CoreFringe tariff games.
 #' @param ... Reserved. Model specification fields are rejected.
 #' @param label Optional step label for display and lookup by `result_at()`.
+#' @param duty Post-policy statutory ad valorem rates as decimals relative to
+#'   seller receipts. For example, use `duty = 0.10` for a 10% duty. The
+#'   proposal stores the corresponding buyer-price fractions, calculated once
+#'   with [tariff_rate()]. Use zero for duty-free entries.
 #' @return A `Counterfactual` object with exactly one `CounterfactualStep`.
 #' @md
 #' @examples
@@ -53,7 +61,7 @@
 #'   ownerPre = c("A", "B", "C"), insideSize = 100,
 #'   parameters = list(alpha = -1.5, meanval = c(3, 2.5, 2)))
 #' fit <- as_trade_fit(source_fit)
-#' proposal <- counterfactual(tariff = c(tariff_rate(.25), 0, 0), label = "Tariff")
+#' proposal <- counterfactual(duty = c(.25, 0, 0), label = "Tariff")
 #' # Only Prod1 pays duty. Its rivals also raise prices as buyers switch.
 #' taxed <- simulate(fit, proposal)
 #' data.frame(product = tariff_accounts(taxed)$product,
@@ -81,7 +89,7 @@ antitrust::counterfactual
 #'   ownerPre = c("A", "B", "C"), insideSize = 100,
 #'   parameters = list(alpha = -1.5, meanval = c(3, 2.5, 2)))
 #' fit <- as_trade_fit(source_fit)
-#' tariff <- counterfactual(tariff = c(tariff_rate(.25), 0, 0))
+#' tariff <- counterfactual(duty = c(.25, 0, 0))
 #' efficiency <- counterfactual(costs = c(Prod1 = -.05))
 #' result <- simulate(fit, combine_counterfactuals(tariff, efficiency))
 #' tariff_accounts(result)[, c("product", "tau", "physical_cost")]

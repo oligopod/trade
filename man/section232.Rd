@@ -53,19 +53,48 @@ the aluminum calibration (elasticity 6.05 versus 1.49). Initial spending
 shares also affect the response. Both declines exceed the USITC's
 model estimates of 29.80 and 23.68 percent, respectively.
 }
+\section{Lowering the steel duty from 25 to 10 percent}{
+Start with the fitted 2018 market, including its 25 percent duty on
+covered steel imports. With constant marginal costs and markups, the
+domestic buyer price stays at 1 and the covered import price drops from
+1.25 to 1.10. Fixed spending on steel shifts toward covered imports.
+In the model, covered import quantity rises 19.90 percent and domestic
+quantity falls 0.90 percent. The normalization makes one model unit the
+amount sold for one million dollars at each group's fitted producer price.
+Read the results as percentage changes in those quantities.
+
+For steel, \code{tariffPre = tariff_rate(c(0, .25, 0))} encodes
+the fitted duty as 20 percent of the covered import buyer price.
+Use \code{counterfactual(duty = c(0, .10, 0))} to supply the new
+statutory rates directly. Use \code{tariff} in place of \code{duty}
+if you already have buyer-price fractions, as in the removal comparison.
+Use one of these arguments per counterfactual.
+
+For this step, \code{pre = TRUE} reads the fitted market at 25 percent
+and \code{pre = FALSE} reads the simulated market at 10 percent.
+Resimulating from the fitted market at 25 percent gives zero change.
+}
+\seealso{
+\code{\link{calcPrices}}, \code{\link{calcQuantities}}, and
+\href{https://oligopod.github.io/trade/articles/Reference.html#lower-an-existing-steel-tariff}{Who pays a tariff?}
+(\code{vignette("Reference", package = "trade")}).
+}
 \references{\insertAllCited{}}
 \examples{
 data(section232)
-for (i in seq_len(nrow(section232))) {
-  x <- section232[i, ]
+fit_metal <- function(x) {
   duty <- c(0, x$duty, 0)
   q <- c(x$domestic, x$imports * x$covered, x$imports * (1 - x$covered))
-  base_fit <- calibrate("ces", "moncom", prices = 1 + duty,
+  calibrate("ces", "moncom", prices = 1 + duty,
     quantities = q, margins = rep(1 / x$substitution, 3),
     tariffPre = tariff_rate(duty),
     labels = c("Domestic", "Covered", "Uncovered"))
+}
 
-  fit <- simulate(base_fit, counterfactual(tariff = numeric(3)))
+# Compare each fitted market with removal of its duty.
+for (i in seq_len(nrow(section232))) {
+  x <- section232[i, ]
+  fit <- simulate(fit_metal(x), counterfactual(tariff = numeric(3)))
   # The fitted state includes the tariff. Express its effect relative to removal.
   p <- calcPrices(fit, pre = TRUE) / calcPrices(fit, pre = FALSE)
   quantity <- calcQuantities(fit, pre = TRUE) / calcQuantities(fit, pre = FALSE)
@@ -74,5 +103,16 @@ for (i in seq_len(nrow(section232))) {
     USITC_pct = c(x$domesticPriceEffect, x$coveredQuantityEffect),
     row.names = NULL))
 }
+
+# Both policies start from steel's fitted 25 percent duty.
+steel <- fit_metal(subset(section232, metal == "Steel"))
+reduced <- simulate(steel, counterfactual(duty = c(0, .10, 0)))
+unchanged <- simulate(steel, counterfactual(duty = c(0, .25, 0)))
+quantity_pct <- function(result) {
+  100 * (calcQuantities(result, pre = FALSE) /
+    calcQuantities(result, pre = TRUE) - 1)
+}
+round(rbind("Cut to 10 percent" = quantity_pct(reduced),
+            "Keep 25 percent" = quantity_pct(unchanged)), 2)
 }
 \keyword{datasets}

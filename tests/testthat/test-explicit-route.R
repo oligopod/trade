@@ -23,7 +23,7 @@ test_that("shared proposals and explicit routes preserve the physical and effect
   for (d in c(0, .25, -.1)) {
     tau <- c(0, tariff_rate(d), 0)
     direct <- simulate(ordinary, tariffPost = tau)
-    result <- simulate(accounts, counterfactual(tariff = tau))
+    result <- simulate(accounts, counterfactual(duty = c(0, d, 0)))
     expect_identical(attr(result@model, "draw_origin"), attr(x@model, "draw_origin"))
     previous <- simulate(old, tariffPost = c(0, d/(1+d), 0))
     expect_equal(unname(calcPrices(direct,FALSE)), unname(calcPrices(result,FALSE)), tolerance = 1e-6)
@@ -33,6 +33,10 @@ test_that("shared proposals and explicit routes preserve the physical and effect
   }
   duty <- counterfactual(tariff = c(0,tariff_rate(.25),0))
   path <- simulate(accounts, add_step(duty, costs = rep(-.01,3)))
+  for (read in list(calcPrices, calcQuantities)) {
+    expect_equal(read(result_at(path, 2), pre = TRUE),
+                 read(result_at(path, 1), pre = FALSE))
+  }
   checks <- antitrust::checkEquilibrium(path)
   expect_identical(unique(checks$stage[checks$check == "stationarity" &
     checks$status == "pass"]), c("pre", "step_1", "step_2"))

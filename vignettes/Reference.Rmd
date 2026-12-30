@@ -165,6 +165,53 @@ stopifnot(all(c("pre", "post") %in% checks$stage), all(checks$status == "pass"),
   round(domestic_welfare, 3) == .232, round(world_welfare, 3) == .001)
 ```
 
+## Lower an existing steel tariff
+
+In the [Section 232 steel data](https://oligopod.github.io/trade/reference/section232.html), the
+fitted 2018 market already includes a 25% duty on covered imports. We
+set each group's producer price to 1, so the covered import buyer price
+starts at 1.25. One model unit is the amount sold for one million dollars
+at that group's fitted producer price. We compare percentage changes in
+those quantities.
+
+`tariffPre` takes a buyer-price fraction. Here `tariff_rate(.25)`
+converts 25% of the seller's price to 20% of the buyer's price.
+For the new policy, `counterfactual(duty = ...)` takes statutory rates
+directly. Use `tariff = ...` if you already have buyer-price fractions.
+Supply one of these arguments per counterfactual.
+
+```{r steel-calibration}
+s <- subset(section232, metal == "Steel")
+steel_duty <- c(0, s$duty, 0)
+steel <- calibrate("ces", "moncom", prices = 1 + steel_duty,
+  quantities = c(s$domestic, s$imports * s$covered, s$imports * (1 - s$covered)),
+  margins = rep(1 / s$substitution, 3), tariffPre = tariff_rate(steel_duty),
+  labels = c("Domestic", "Covered", "Uncovered"))
+```
+
+Both scenarios start from this fitted market. On a simulation result,
+`pre = TRUE` reads the fitted quantities or buyer prices before the
+step and `pre = FALSE` reads the simulated quantities or buyer prices
+after it. Keeping the 25% duty is a check that the calculation gives zero
+change when policy stays the same.
+
+```{r steel-policy}
+cut <- simulate(steel, counterfactual(duty = c(0, .10, 0)))
+same <- simulate(steel, counterfactual(duty = c(0, .25, 0)))
+quantity_pct <- function(result) {
+  100 * (calcQuantities(result, pre = FALSE) /
+    calcQuantities(result, pre = TRUE) - 1)
+}
+knitr::kable(rbind("Cut to 10%" = quantity_pct(cut),
+                  "Keep 25%" = quantity_pct(same)), digits = 2)
+```
+
+Covered import quantity rises by 19.90% and domestic quantity falls
+by 0.90%. Producers charge a constant markup over constant marginal cost,
+so the domestic buyer price stays at 1 as the covered import price falls
+to 1.10. Buyers shift spending toward covered imports while keeping total
+spending on steel fixed.
+
 ## An optional extension with coordination
 
 In the beer market above, every firm prices strategically. What happens
