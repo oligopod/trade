@@ -139,15 +139,31 @@ knitr::kable(results, digits = 2, row.names = FALSE,
                            "Upward-sloping supply (%)", "USITC (%)"))
 ```
 
-Allowing producer prices to move brings all three aluminum predictions
-within 0.2 percentage points of the USITC estimates. For steel, the
-predicted drop in covered imports moves closer to the Commission's
-estimate, but domestic output rises only 1.01% against 2.17%. The
-fixed-price model was closer on steel output.
+## Why is aluminum so close?
 
-The Commission allows downstream industries to adjust purchases. Our
-fixed spending assumption rules out some of those responses. Matching
-the supply elasticities alone does not reproduce the full model.
+The model predicts a 4.69% increase in domestic aluminum output, close
+to the Commission's 4.50%. For steel, it predicts just 1.01% against
+2.17%. Two differences explain the contrast.
+
+**Which purchases count?** We use national totals and treat imports as
+producer receipts. The Commission uses shipments to 33 industries and
+treats covered purchases as including duty. With its industry data and
+elasticities, keeping each industry's metal spending fixed gives output
+gains of 3.36% for aluminum and 0.68% for steel.
+
+**What stays fixed?** A manufacturer needs a given amount of metal per
+unit of output. It can spend more on metal when prices rise. In the
+Commission's model, it cuts production as customers switch to imported
+finished goods. Allowing that response brings aluminum output growth
+back up to 4.50% and steel to 2.17%.
+
+Aluminum buyers switch sources more readily than steel buyers. The
+fixed budget therefore captures more of the aluminum response. Its
+downward effect on aluminum output almost cancels the upward effect
+of our higher covered import share.
+
+[Run the 33-industry calculation](https://oligopod.github.io/vertical/articles/section232-industries.html)
+or [check the decomposition and all four years](https://oligopod.github.io/ioverse/experiments/case-replication/section232.html).
 
 See the [Section 232 data](https://oligopod.github.io/trade/reference/section232.html) and
 [Appendix F, Tables F.9 and F.10](https://www.usitc.gov/publications/332/pub5405.pdf#page=300)

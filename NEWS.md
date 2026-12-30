@@ -1,3 +1,8 @@
+# trade 0.9.1.9012
+
+- Explain why fixed spending understates the steel output response and why
+  two differences offset each other for aluminum in the Section 232 guide.
+
 # trade 0.9.1.9011
 
 - Compare fixed producer prices with upward-sloping supply in a worked

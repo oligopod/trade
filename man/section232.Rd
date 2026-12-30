@@ -56,6 +56,8 @@ A separate worked example uses the supply elasticities in the data
 to let producers adjust prices along upward-sloping supply curves.
 There, the 25 percent steel duty raises domestic prices by 0.40 percent
 relative to no duty, compared with the USITC estimate of 0.86 percent.
+Using the Commission's industry purchases and allowing metal spending
+to adjust reproduces its domestic steel price and output estimates.
 }
 \section{Lowering the steel duty from 25 to 10 percent}{
 Start with the fitted 2018 market, including its 25 percent duty on
@@ -85,6 +87,8 @@ Resimulating from the fitted market at 25 percent gives zero change.
 
 \href{https://oligopod.github.io/trade/articles/section232-supply.html}{Why do domestic metal prices respond to import tariffs?}
 (\code{vignette("section232-supply", package = "trade")}).
+
+\href{https://oligopod.github.io/vertical/articles/section232-industries.html}{How the 33 downstream industries adjust purchases}.
 }
 \references{\insertAllCited{}}
 \examples{
