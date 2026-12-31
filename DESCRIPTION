@@ -1,7 +1,7 @@
 Package: trade
 Type: Package
 Title: Counterfactual Analysis of Tariffs, Quotas, Subsidies, and Mergers
-Version: 0.9.1.9020
+Version: 0.9.1.9022
 Authors@R: c(person("Charles", "Taragin", email = "ctaragin+trader@gmail.com",
                   role = c("aut", "cre"))
                   )
