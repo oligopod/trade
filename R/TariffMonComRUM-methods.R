@@ -14,6 +14,13 @@
 #' For CES, the elasticity equals the reciprocal of the mean observed margin.
 #' Bounded optimization handles solutions outside the admissible range and
 #' CES fits with a joint outside-share residual.
+#'
+#' When market elasticity identifies the outside share, calibration preserves
+#' the observed quantities of the inside products. Total market size divides
+#' inside sales by the fitted inside share. Logit measures sales in units
+#' and CES measures them in buyer expenditure. If a CES fit also uses an
+#' observed outside share, that share enters the objective as a moment and
+#' can differ from the fitted share.
 #' @return \code{calcSlopes} returns a \code{TariffMonComLogit} or  \code{TariffMonComCES} object containing estimated slopes. \code{calcPrices} and \code{calcMargins} return
 #' vectors of equilibrium prices and margins, respectively, under the selected tariff regime.
 #'@include TariffClasses.R
@@ -55,6 +62,9 @@ setMethod(
 
     if (!is.na(mktElast)) {
       object@shareInside <- 1 - mktElast / (minAlpha * avgPrice)
+      # Preserve the observed mix within the inside market. The fitted
+      # outside share changes total market size, not observed sales.
+      shares <- shares / sum(shares) * object@shareInside
       idxShare <- 1 - object@shareInside
       idxPrice <- object@priceOutside
       object@normIndex <- NA_integer_
@@ -63,7 +73,7 @@ setMethod(
     names(meanval) <- object@labels
     object@slopes <- list(alpha = minAlpha, meanval = meanval)
     object@priceOutside <- idxPrice
-    object@mktSize <- object@insideSize / sum(shares)
+    object@mktSize <- object@insideSize / object@shareInside
     object
   })
 
@@ -81,8 +91,6 @@ setMethod(
     shareInside <- object@shareInside
     mktElast <- object@mktElast
     insideSize <- object@insideSize
-
-    alpha <- if (shareInside <= 1 && shareInside > 0) 1 / shareInside - 1
 
     ## if sum of shares is less than 1, add numeraire
     if(is.na(idx)){
@@ -102,10 +110,13 @@ setMethod(
     if (!is.na(mktElast) && mktElast < -1) {
       bounds <- c(-mktElast, 1 - (mktElast + 1) / 1e-4)
     }
-    joint <- !is.na(mktElast) && shareInside < 1
+    # Keep the observed share moment distinct from the fitted share
+    # when calcSlopes is called again on a calibrated object.
+    observedInside <- sum(shares)
+    joint <- !is.na(mktElast) && observedInside < 1 - 32 * .Machine$double.eps
     if (joint || !is.finite(minGamma) || minGamma <= bounds[1] || minGamma >= bounds[2]) {
       distance <- function(gamma) {
-        outside <- if (joint) (1 - shareInside) - (mktElast + 1) / (1 - gamma)
+        outside <- if (joint) (1 - observedInside) - (mktElast + 1) / (1 - gamma)
         sum(c(margins - 1 / gamma, outside)^2, na.rm = TRUE)
       }
       minGamma <- stats::optimize(distance, bounds, tol = object@control.slopes$reltol)$minimum
@@ -113,12 +124,16 @@ setMethod(
 
     if (!is.na(mktElast) && mktElast < -1) {
       object@shareInside <- 1 - (mktElast + 1) / (1 - minGamma)
+      # Preserve the observed mix within the inside market. The fitted
+      # outside share changes total market size, not observed sales.
+      shares <- shares / sum(shares) * object@shareInside
       idxShare <- 1 - object@shareInside
       idxPrice <- object@priceOutside
       object@normIndex <- NA_integer_
     }
     meanval <- log(shares) - log(idxShare) + (minGamma - 1) * (log(prices) - log(idxPrice))
     names(meanval) <- object@labels
+    alpha <- 1 / object@shareInside - 1
     object@slopes <- list(alpha = alpha, gamma = minGamma, meanval = exp(meanval))
     object@priceOutside <- idxPrice
     object@mktSize <- insideSize * (1 + alpha)
