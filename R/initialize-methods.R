@@ -10,7 +10,10 @@ NULL
 .initialize_trade <- function(.Object, ...) {
   withCallingHandlers({
     .Object <- callNextMethod()
-    validObject(.Object)
+    # S4 constructs an empty parent prototype when it checks the slots of
+    # a subclass. Validate populated markets, not that intermediate object.
+    if (...length() || !class(.Object)[1L] %in% c("TariffCES", "TariffLogit"))
+      validObject(.Object)
     .Object
   }, warning = function(w) {
     msg <- conditionMessage(w)

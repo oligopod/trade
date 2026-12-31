@@ -52,7 +52,7 @@ tariffs, ownership and the elasticity of substitution. Moving to Bertrand
 or monopolistic competition recovers marginal costs from the new pricing
 conditions. Moving to Armington anchors each inverse supply schedule at
 the fitted quantity and producer price net of duty. Supply
-\code{supplyElasticity} for every source, even on the return trip. The other
+\code{supplyElasticity} as a scalar or source vector, even on the return trip. The other
 models discard these elasticities. The baseline alone cannot identify them.
 
 \code{respecify()} is an S4 generic owned by \pkg{antitrust}; this method

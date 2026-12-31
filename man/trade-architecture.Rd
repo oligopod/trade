@@ -93,6 +93,12 @@ specify(demand, conduct = NULL, prices, parameters,
   \code{calibrate} delegates observed-data calibration to a complete
   registered trade constructor. \code{specify} loads supplied structural
   parameters through the legacy parameterized path where available.
+  For \code{\link{armington}}, \code{calibrate} accepts quantities or
+  expenditure shares with \code{insideSize}. Gross margins can identify
+  supply elasticities. Margins over marginal cost require a separate CES
+  pricing assumption to identify demand. Use \code{specify} with
+  \code{gamma}, \code{meanval} and \code{supplyElasticity} for a market
+  with supplied parameters.
   \code{simulate} clones the fitted object, applies one policy scenario, and
   invokes the existing model-specific equilibrium methods. A fitted object
   can be simulated repeatedly.

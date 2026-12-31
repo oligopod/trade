@@ -280,7 +280,6 @@ NULL
                                tariffPost=tariffPost,
                                insideSize = insideSize,
                                normIndex=normIndex,
-                               parmsStart=c(-2,0.1),
                                labels=labels),
                          "auction2nd" =
                            new("Tariff2ndLogit",prices=prices, shares=shares,
@@ -353,7 +352,6 @@ NULL
                                tariffPost=tariffPost,
                                insideSize = insideSize,
                                normIndex=normIndex,
-                               parmsStart=c(2,0.1),
                                labels=labels),
                          "moncom" =
                            new("TariffMonComCES",prices=prices, shares=shares,

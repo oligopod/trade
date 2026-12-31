@@ -41,7 +41,7 @@
 #' the outside option.
 #' @seealso \code{\link{monopolistic_competition_tariff}} to simulate the effects of a tariff under monopolistic competition.
 #'
-#' @return \code{bertrand_tariff} returns an instance of class \code{\linkS4class{TariffLogit}}, \code{\linkS4class{TariffCES}}, or \code{\linkS4class{TariffAIDS}}, depending upon the value of the ``demand'' argument.
+#' @return \code{bertrand_tariff} returns an instance of class \code{\linkS4class{TariffLogitALM}}, \code{\linkS4class{TariffCESALM}}, or \code{\linkS4class{TariffAIDS}}, depending upon the value of the ``demand'' argument.
 #' @references \insertRef{Anderson2001}{trade}
 #' @examples
 #' b <- antitrust::beer
@@ -166,7 +166,7 @@ result <-   switch(demand,
                   tariffPost=tariffPost,
                   priceStart=priceStart,labels=labels),
 
-         logit=  new("TariffLogit",prices=prices, shares=shares_quantity,
+         logit=  new("TariffLogitALM",prices=prices, shares=shares_quantity,
                      margins=margins,
                      weights=rep(1,nprods),
                      ownerPre=ownerPre,
@@ -184,7 +184,7 @@ result <-   switch(demand,
                      insideSize = insideSize,
                      labels=labels),
 
-         ces = new("TariffCES",prices=prices, shares=shares_revenue,
+         ces = new("TariffCESALM",prices=prices, shares=shares_revenue,
                    margins=margins,
                    weights=rep(1,nprods),
                    ownerPre=ownerPre,

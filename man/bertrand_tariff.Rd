@@ -64,7 +64,7 @@ the default is prices.}
 \item{...}{Additional options to feed to the \code{\link[BB]{BBsolve}} optimizer used to solve for equilibrium prices.}
 }
 \value{
-\code{bertrand_tariff} returns an instance of class \code{\linkS4class{TariffLogit}}, \code{\linkS4class{TariffCES}}, or \code{\linkS4class{TariffAIDS}}, depending upon the value of the ``demand'' argument.
+\code{bertrand_tariff} returns an instance of class \code{\linkS4class{TariffLogitALM}}, \code{\linkS4class{TariffCESALM}}, or \code{\linkS4class{TariffAIDS}}, depending upon the value of the ``demand'' argument.
 }
 \description{
 Simulate the effect of tariffs when firms play a Bertrand pricing game and consumer demand is either Logit, CES, or AIDS

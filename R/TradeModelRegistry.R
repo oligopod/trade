@@ -87,7 +87,7 @@ NULL
     list(id = "ces::armington", demand = "ces", conduct = "armington",
          variant = "standard", policy = "tariff", class = "Armington",
          legacy_calibrator = ".arm_calibrate", calibrate = TRUE,
-         specify = FALSE, simulate = TRUE, tariff = TRUE, quota = FALSE),
+         specify = TRUE, simulate = TRUE, tariff = TRUE, quota = FALSE),
     list(id = "ces::cournot", demand = "ces", conduct = "cournot",
          variant = "standard", policy = "tariff", class = "CESCournot",
          legacy_calibrator = "ces.cournot", calibrate = FALSE,

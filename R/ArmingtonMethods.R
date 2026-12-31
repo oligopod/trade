@@ -41,6 +41,17 @@ setMethod("calcDiagnostics", "Armington", function(object, labels = object@label
                     Margins = NA_real_, "Market Elasticity" = NA_real_,
                     Quantities = 1 - ref$quantity[i] / (w * object@expenditure / p),
                     row.names = labels[i], check.names = FALSE) * 100
+  # Margins in an auxiliary pricing model and average-cost margins have
+  # different denominators from the usual calibrator's relative errors.
+  # Report fitted minus observed in percentage points, including zero targets.
+  if (!is.null(original$auxiliary)) {
+    aux <- original$auxiliary
+    out[["Auxiliary margin (pp)"]] <- 100 * (aux$fitted - aux$observed)
+  }
+  if (!is.null(original$grossMargins)) {
+    out[["Gross margin (pp)"]] <-
+      100 * (1 / (1 + object@supplyElasticity[i]) - original$grossMargins)
+  }
   result <- out[seq_along(labels), , drop = FALSE]
   rownames(result) <- labels
   result

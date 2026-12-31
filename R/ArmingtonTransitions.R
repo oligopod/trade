@@ -69,9 +69,14 @@
     # A sum of shares can fall just short of one after calibration.
     tol <- 32 * .Machine$double.eps
     inside <- sum(calcShares(m, pre = TRUE, revenue = TRUE))
+    # antitrust's all-inside MonCom fit stores NULL instead of zero.
+    # Require independent confirmation before interpreting that sentinel.
+    alpha <- m@slopes[["alpha"]]
+    if (is.null(alpha) && is(m, "TariffMonComCES") &&
+        isTRUE(abs(m@shareInside - 1) <= tol) && !is.na(m@normIndex)) alpha <- 0
     if (!isTRUE(abs(inside - 1) <= tol) ||
-        !isTRUE(abs(m@slopes$alpha) <= tol) ||
-        !isTRUE(m@slopes$gamma > 1))
+        !.arm_scalar(alpha) || abs(alpha) > tol ||
+        !.arm_scalar(m@slopes$gamma) || m@slopes$gamma <= 1)
       stop("Armington requires a compatible CES market without an outside good and substitution > 1.")
     positive_cost(m)
     p <- unname(m@pricePre)

@@ -7,6 +7,11 @@
 \alias{Tariff2ndLogit-class}
 \alias{TariffBargainingLogit-class}
 \alias{TariffLogit-class}
+\alias{TariffLogitALM-class}
+\alias{calcSlopes,TariffLogit-method}
+\alias{calcSlopes,TariffLogitALM-method}
+\alias{calcPrices,TariffLogitALM-method}
+\alias{checkEquilibrium,TariffLogitALM-method}
 \alias{TariffLogitCournot-class}
 \alias{TariffLogitCournotALM-class}
 \alias{TariffLogitBLP-class}
@@ -16,6 +21,11 @@
 \alias{TariffMonComLogit-class}
 \alias{TariffMonComCES-class}
 \alias{TariffCES-class}
+\alias{TariffCESALM-class}
+\alias{calcSlopes,TariffCES-method}
+\alias{calcSlopes,TariffCESALM-method}
+\alias{calcPrices,TariffCESALM-method}
+\alias{checkEquilibrium,TariffCESALM-method}
 \alias{TariffAIDS-class}
 \alias{TariffBargainingCES-class}
 \alias{TariffBertrand-class}
@@ -23,6 +33,21 @@
 \title{S4 classes to model tariffs}
 \description{
 Extend classes from \pkg{antitrust} to include tariffs.
+}
+\details{
+The standard \code{TariffLogit} and \code{TariffCES} classes add tariff
+vectors to \code{Logit} and \code{CES}. Specifications and standard
+promotions of Bertrand models use these classes. The quantity-based
+\code{\link{bertrand_tariff}} constructor and its \code{calibrate} route
+use the subclasses \code{TariffLogitALM} and \code{TariffCESALM}.
+They estimate the outside share with the corresponding \pkg{antitrust}
+ALM estimator. Use \code{is()} to include subclasses in class checks.
+
+\code{TariffMonComLogit} and \code{TariffMonComCES} inherit the tariff
+slots and use their own pricing equations. \code{\link{armington}}
+uses the shared model construction generics and a separate equilibrium
+class because its supply schedules and aggregate demand elasticity
+do not satisfy the restrictions of the Bertrand classes.
 }
 \section{Slots}{
 

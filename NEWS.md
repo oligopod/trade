@@ -1,3 +1,16 @@
+# trade 0.9.1.9020
+
+- Armington accepts expenditure shares and total spending or quantities.
+  Supply CES parameters with `specify()`, recover supply elasticities from
+  gross margins, or use an explicit auxiliary CES pricing assumption to
+  recover substitution from marginal-cost margins.
+- Quantity-based Bertrand calibration returns `TariffCESALM` or
+  `TariffLogitALM`. Both inherit the corresponding standard tariff class.
+  Monopolistic competition inherits the same tariff slots and keeps its
+  own pricing rules. Use `is()` for checks that include subclasses.
+- Converting an all-inside CES monopolistic competition fit promoted from
+  `antitrust` to Armington now accepts its missing outside-good coefficient.
+
 # trade 0.9.1.9019
 
 - BLP bargaining excludes withdrawn products from the payment equations.
