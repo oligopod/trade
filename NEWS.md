@@ -1,3 +1,10 @@
+# trade 0.9.1.9021
+
+- Models now match named exit masks and policy changes to fitted labels.
+  Check a proposed path before solving with `antitrust::validate_counterfactual()`.
+  Use `antitrust::model_capabilities()` to distinguish standard, promoted
+  accounting and competitive supply fits.
+
 # trade 0.9.1.9020
 
 - Armington accepts expenditure shares and total spending or quantities.

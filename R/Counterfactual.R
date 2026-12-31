@@ -102,11 +102,14 @@ antitrust::combine_counterfactuals
 
 .counterfactual_subset <- function(exit, n, labels = NULL) {
     if (is.null(exit)) return(rep(TRUE, n))
+    if (!is.null(dim(exit))) stop("'exit' must be a product vector")
     if (is.logical(exit)) {
-        if (length(exit) != n) stop("'exit' must be a length-k logical vector")
-        return(exit)
+        if (length(exit) != n || anyNA(exit))
+            stop("'exit' must be a length-k logical vector without missing values")
+        return(unname(antitrust::align_market_vector(exit, labels, "exit")))
     }
     if (is.character(exit)) {
+        if (anyDuplicated(labels)) stop("Use product indices for duplicate labels")
         if (is.null(labels) || any(!exit %in% labels)) {
             stop("character 'exit' values must match fitted product labels")
         }
@@ -234,4 +237,22 @@ antitrust::combine_counterfactuals
         fields = cf
     )
     result
+}
+
+# Preserve positional inputs, including scalar defaults. Never use a named
+# scalar as a silent instruction to change every product.
+.trade_named_vector <- function(x, labels, field) {
+  if (is.null(names(x))) return(x)
+  unname(antitrust::align_market_vector(x, labels, field))
+}
+
+.trade_plant_matrix <- function(x, labels, field) {
+  if (!is.matrix(x) || is.null(dimnames(x))) return(x)
+  if (!identical(dim(x), unname(lengths(labels))))
+    stop("'", field, "' must be a plant-by-product matrix")
+  axis <- function(ids, fitted) {
+    if (is.null(ids)) return(seq_along(fitted))
+    unname(antitrust::align_market_vector(stats::setNames(seq_along(ids), ids), fitted, field))
+  }
+  x[axis(rownames(x), labels[[1L]]), axis(colnames(x), labels[[2L]]), drop = FALSE]
 }

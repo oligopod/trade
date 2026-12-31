@@ -42,3 +42,21 @@ test_that("log-linear Cournot rejects a zero-output product before solving", {
   expect_error(simulate(fit, counterfactual(exit = 2L)), "positive.*output")
   expect_error(simulate(fit, capacitiesPost = rep(0, 3)), "positive.*output")
 })
+
+test_that("plant schedules and tariff matrices match named axes", {
+  a <- cournot_benchmark()$args
+  a$demand <- "linear"
+  fit <- do.call(calibrate, c(a, list(conduct = "cournot")))
+  rate <- matrix(c(.2, .1, .3, .05, .15, .2), 3L, dimnames = fit@model@labels)
+  cap <- setNames(c(0, Inf, Inf), rownames(rate))
+  x <- simulate(fit, counterfactual(tariff = rate[3:1, 2:1], capacity = rev(cap)))
+  y <- simulate(fit, tariffPost = unname(rate), capacitiesPost = unname(cap))
+  expect_equal(x@quantityPost, y@quantityPost)
+  expect_equal(unname(x@quantityPost[1, ]), c(0, 0))
+  extra <- rbind(rate, rate[1, ])
+  rownames(extra) <- NULL
+  expect_error(antitrust::validate_counterfactual(fit, counterfactual(tariff = extra)),
+               "plant-by-product")
+  colnames(rate) <- c("P1", "P1")
+  expect_error(antitrust::validate_counterfactual(fit, counterfactual(tariff = rate)))
+})

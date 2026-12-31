@@ -129,3 +129,59 @@ test_that("trade transition registry records only supported supplied paths", {
     expect_true(any(grepl("cournot->", keys)))
     expect_false(any(grepl("->.*cournot", keys)))
 })
+
+test_that("fitted capabilities distinguish the actual trade route and restrictions", {
+  status <- function(x) {
+    cap <- antitrust::model_capabilities(x)
+    stats::setNames(cap$status, cap$operation)
+  }
+  source <- antitrust::specify("logit", "bertrand", prices = c(2, 2.2, 2.4),
+    ownerPre = LETTERS[1:3], insideSize = 100, labels = letters[1:3],
+    parameters = list(alpha = -1.5, meanval = c(3, 2.5, 2)))
+  standard <- suppressWarnings(as_trade_fit(source, route = "standard"))
+  accounting <- as_trade_fit(source)
+  expect_equal(status(standard)[["ownership"]], "unavailable")
+  expect_equal(status(accounting)[["ownership"]], "supported")
+  expect_equal(status(accounting)[["entry"]], "conditional")
+  fixed <- armington(c(a = 7, b = 15), c(90, 32), 1, c(2, 5))
+  expect_true(all(status(fixed)[c("exit", "entry", "quality")] == "unavailable"))
+  expect_error(antitrust::validate_counterfactual(fixed, counterfactual(exit = "b")), "substitution")
+  role <- coordination::core_fringe(prices = 2:4, shares = c(.25, .23, .22), alpha = 1.5,
+    ownerPre = LETTERS[1:3], corePre = "B")
+  promoted <- as_trade_fit(role)
+  expect_equal(status(promoted)[["ownership"]], "conditional")
+  expect_equal(status(promoted)[["core"]], "supported")
+  expect_error(antitrust::validate_counterfactual(promoted, counterfactual(exit = 2)),
+               class = "trade_tariff_invalid_roles")
+})
+
+test_that("permuted policy and exit labels preserve the same trade experiment", {
+  source <- antitrust::specify("logit", "bertrand", prices = c(2, 2.2, 2.4),
+    ownerPre = LETTERS[1:3], insideSize = 100, labels = letters[1:3],
+    parameters = list(alpha = -1.5, meanval = c(3, 2.5, 2)))
+  keep <- c(c = FALSE, a = TRUE, b = TRUE)
+  first <- counterfactual(exit = keep, tariff = c(c = 0, b = .1, a = .05))
+  later <- add_step(first, quality = c(b = .1))
+  standard <- suppressWarnings(as_trade_fit(source, route = "standard"))
+  for (fit in list(standard, as_trade_fit(source))) {
+    expect_identical(antitrust::validate_counterfactual(fit, later), later)
+    expect_error(antitrust::validate_counterfactual(fit,
+      counterfactual(exit = keep, quality = c(c = .1))))
+    expect_error(antitrust::validate_counterfactual(fit, counterfactual(quota = rep(1, 3))))
+    for (x in list(keep[-1], replace(keep, 1, NA), setNames(keep, c("a", "a", "b")),
+                   setNames(keep, c("missing", "a", "b"))))
+      expect_error(antitrust::validate_counterfactual(fit, counterfactual(exit = x)))
+    expect_error(antitrust::validate_counterfactual(fit, add_step(first, quality = c(c = .1))))
+    expect_error(antitrust::validate_counterfactual(fit, add_step(first, tariff = c(a = .2))))
+    once <- simulate(fit, first)
+    reference <- simulate(fit, counterfactual(exit = "c", tariff = c(.05, .1, 0)))
+    expect_equal(calcPrices(once, FALSE), calcPrices(reference, FALSE))
+    expect_true(is.na(calcPrices(once, FALSE)[3]))
+    path <- simulate(fit, later)
+    resume <- counterfactual(exit = rev(keep), tariff = c(c = .3, a = 0, b = 0))
+    result <- final_result(simulate(path, resume))
+    original <- final_result(simulate(fit, add_step(later, resume)))
+    expect_equal(calcPrices(result, FALSE), calcPrices(original, FALSE))
+    expect_true(is.na(calcPrices(result, FALSE)[3]))
+  }
+})

@@ -86,6 +86,10 @@ setClass(
     quantities <- arguments$quantities
     pre <- matrix(0, nrow = nrow(quantities), ncol = ncol(quantities))
   }
+  if (!is.null(arguments$labels)) {
+    pre <- if (is.list(arguments$labels)) .trade_plant_matrix(pre, arguments$labels, spec$policy) else
+      .trade_named_vector(pre, arguments$labels, spec$policy)
+  }
   if (spec$policy == "tariff") {
     arguments$tariffPre <- pre
     arguments$tariffPost <- pre
@@ -237,6 +241,8 @@ calibrate <- function(demand, conduct = NULL, variant = "standard",
 
   n <- length(prices)
   pre <- if (is.null(arguments$tariffPre)) rep(0, n) else arguments$tariffPre
+  if (!is.null(arguments$labels))
+    pre <- .trade_named_vector(pre, arguments$labels, "tariffPre")
   arguments$prices <- prices
   arguments$demand <- spec$demand
   arguments$supply <- spec$conduct
@@ -439,7 +445,7 @@ setMethod("checkEquilibrium", "TariffAIDS",
   model
 }
 
-.trade_recalculate_cournot <- function(fit, tariffPost, subset, arguments) {
+.trade_recalculate_cournot <- function(fit, tariffPost, subset, arguments, validate_only) {
   model <- fit@model
   dims <- dim(model@tariffPre)
   tariffPost <- .trade_normalize_policy_matrix(tariffPost, dims, "tariffPost")
@@ -463,6 +469,12 @@ setMethod("checkEquilibrium", "TariffAIDS",
   # the plant schedule. Resolve the feasible set before the unchanged-policy
   # shortcut so an exit alone cannot copy the original equilibrium.
   if (any(!subset)) model@productsPost[, !subset] <- FALSE
+  if (validate_only) {
+    feasible <- model@productsPost & (model@capacitiesPost > 0)
+    if (any(model@demand != "linear" & colSums(feasible) == 0L))
+      stop("Log-linear inverse demand requires positive market output for every product")
+    return(model)
+  }
   if (!is.null(arguments$quantityStart)) {
     model@quantityStart <- arguments$quantityStart
   }
@@ -488,7 +500,8 @@ setMethod("checkEquilibrium", "TariffAIDS",
 # TariffGameFit advances the baseline separately in TariffGamePath.R.
 .trade_simulate_step <- function(fit, model, tariffPost = NULL, quotaPost = NULL,
                                  exit = NULL, subset = NULL, priceStart = NULL,
-                                 bargpowerPost = NULL, isMax = FALSE, arguments = list()) {
+                                 bargpowerPost = NULL, isMax = FALSE, arguments = list(),
+                                 validate_only = FALSE) {
   spec <- fit@spec
   if (is(model, "Armington")) {
     if (!is.null(priceStart) || !is.null(bargpowerPost) || !identical(isMax, FALSE))
@@ -504,6 +517,18 @@ setMethod("checkEquilibrium", "TariffAIDS",
   plant <- is(model, "TariffCournot")
   n <- if (plant) ncol(model@productsPre) else length(model@shares)
   labels <- if (plant) model@labels[[2L]] else .trade_slot(model, "labels")
+  subset <- .trade_named_vector(subset, labels, "subset")
+  bargpowerPost <- .trade_named_vector(bargpowerPost, labels, "bargpowerPost")
+  priceStart <- .trade_named_vector(priceStart, labels, "priceStart")
+  if (plant) {
+    tariffPost <- .trade_plant_matrix(tariffPost, model@labels, "tariffPost")
+    arguments$productsPost <- .trade_plant_matrix(arguments$productsPost, model@labels, "productsPost")
+    arguments$capacitiesPost <- .trade_named_vector(arguments$capacitiesPost, model@labels[[1L]], "capacitiesPost")
+    arguments$quantityStart <- .trade_plant_matrix(arguments$quantityStart, model@labels, "quantityStart")
+  } else {
+    tariffPost <- .trade_named_vector(tariffPost, labels, "tariffPost")
+    quotaPost <- .trade_named_vector(quotaPost, labels, "quotaPost")
+  }
   if (!is.null(bargpowerPost)) {
     if (!is.numeric(bargpowerPost) || !is.null(dim(bargpowerPost)) ||
         length(bargpowerPost) != n || any(!is.finite(bargpowerPost)) ||
@@ -533,11 +558,16 @@ setMethod("checkEquilibrium", "TariffAIDS",
     ## (both set from calibration), so single-shot behavior is unchanged.
     if (is.null(tariffPost)) tariffPost <- model@tariffPost
 
+    if (validate_only && !plant) {
+      model@tariffPost <- .normalize_tariff(tariffPost, n, "tariffPost")
+      model@subset <- subset
+      return(model)
+    }
     if (identical(spec$demand, "blp")) {
       .trade_recalculate_blp(step_fit, tariffPost, subset, priceStart,
                              bargpowerPost, isMax, arguments)
     } else if (is(model, "TariffCournot")) {
-      .trade_recalculate_cournot(step_fit, tariffPost, subset, arguments)
+      .trade_recalculate_cournot(step_fit, tariffPost, subset, arguments, validate_only)
     } else {
       .trade_recalculate_tariff(step_fit, tariffPost, subset,
                                 priceStart, bargpowerPost, isMax, arguments)
@@ -545,6 +575,11 @@ setMethod("checkEquilibrium", "TariffAIDS",
   } else {
     if (!is.null(tariffPost)) stop("'tariffPost' is not supported by a quota fit")
     if (is.null(quotaPost)) quotaPost <- model@quotaPost
+    if (validate_only) {
+      model@quotaPost <- .normalize_quota(quotaPost, n, "quotaPost")
+      model@subset <- subset
+      return(model)
+    }
     .trade_recalculate_quota(step_fit, quotaPost, subset, priceStart, isMax, arguments)
   }
 }
@@ -555,7 +590,8 @@ setMethod("checkEquilibrium", "TariffAIDS",
 ## the exit mask and quality shock persistent without resetting tariff/
 ## quota mechanics that are defined relative to the immutable calibration
 ## baseline.
-.trade_simulate_steps <- function(fit, initial_model, steps, isMax = FALSE, arguments = list()) {
+.trade_simulate_steps <- function(fit, initial_model, steps, isMax = FALSE, arguments = list(),
+                                  validate_only = FALSE) {
   state <- initial_model
   results <- vector("list", length(steps))
   for (i in seq_along(steps)) {
@@ -565,7 +601,7 @@ setMethod("checkEquilibrium", "TariffAIDS",
     .validate_counterfactual_step(step, fit@spec)
     if (is(state, "Armington")) {
       if (!identical(isMax, FALSE)) stop("Armington does not use isMax")
-      state <- .arm_step(state, changes)
+      state <- .arm_step(state, changes, validate_only)
       results[[i]] <- state
       next
     }
@@ -577,8 +613,11 @@ setMethod("checkEquilibrium", "TariffAIDS",
       fit, state,
       tariffPost = changes$tariff, quotaPost = changes$quota,
       exit = changes$exit, bargpowerPost = changes$bargaining,
-      isMax = isMax, arguments = step_arguments
+      isMax = isMax, arguments = step_arguments, validate_only = validate_only
     )
+    if (validate_only && !is.null(changes$quality) &&
+        any(names(changes$quality) %in% result@labels[!result@subset]))
+      stop("Cannot change quality on an exiting product")
     results[[i]] <- result
     state <- result
   }
@@ -643,7 +682,10 @@ setMethod("simulate", "TradeFit", function(object, tariffPost = NULL,
 setMethod(
   "validate_counterfactual", "TradeFit",
   function(object, counterfactual) {
-    .validate_counterfactual(counterfactual, object@spec)
+    if (!is(counterfactual, "Counterfactual")) stop("Supply a Counterfactual proposal")
+    methods::validObject(counterfactual)
+    .trade_simulate_steps(object, object@model, counterfactual@steps, validate_only = TRUE)
+    invisible(counterfactual)
   }
 )
 

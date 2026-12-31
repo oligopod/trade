@@ -217,7 +217,7 @@ armington <- function(prices, quantities = NULL, substitution = NULL,
   x
 }
 
-.arm_step <- function(x, changes) {
+.arm_step <- function(x, changes, validate_only = FALSE) {
   fields <- names(changes)
   if (x@substitution <= 1 && any(fields %in% c("quality", "exit", "entry")))
     stop("Variety and quality changes require substitution above one")
@@ -240,19 +240,13 @@ armington <- function(prices, quantities = NULL, substitution = NULL,
   z$quality <- z$quality * (1 + .trade_game_normalize_delta(changes$quality, n, ids))
   if (any(!is.finite(z$cost) | z$cost <= 0 | !is.finite(z$quality) | z$quality <= 0))
     stop("Invalid cost or quality change")
-  exit <- changes$exit
-  if (!is.null(dim(exit))) stop("exit must be a vector")
-  if (is.logical(exit) && !is.null(names(exit))) {
-    if (length(exit) != n || !setequal(names(exit), ids))
-      stop("A named exit mask must cover all source labels")
-    exit <- exit[ids]
-  }
-  keep <- .counterfactual_subset(exit, n, ids)
-  if (anyNA(keep)) stop("exit must identify active sources")
+  keep <- .counterfactual_subset(changes$exit, n, ids)
+  if (any(names(changes$quality) %in% ids[!keep]))
+    stop("Cannot change quality on an exiting source")
   z$active <- z$active & keep
   if (!any(z$active)) stop("At least one source must remain active")
   x@post <- z
-  if (!length(setdiff(fields, "ownership"))) return(x)
+  if (validate_only || !length(setdiff(fields, "ownership"))) return(x)
   .arm_solve(x)
 }
 
