@@ -21,8 +21,9 @@ cheaper. Domestic mills lose orders. Would they also lower their prices?
 In the [tariff guide](Reference.html#lower-an-existing-steel-tariff),
 mills charge a constant markup over constant marginal cost. They sell
 less at the same price. Here we replace that pricing assumption with
-the Armington model of competitive supply. Mills accept a lower price when
-they produce less, which helps them retain some orders.
+an upward-sloping supply schedule for each source. As domestic orders
+fall, the price of domestic steel falls too. That price response helps
+mills retain some orders.
 
 ## Start from the 2018 market
 
@@ -49,11 +50,13 @@ substitution (CES) demand.
 
 ## Fit both models to the same purchases
 
-Each model starts from the same buyer prices and quantities. The
-Armington model treats steel from each source as a distinct variety.
-It takes the elasticity of supply for each source as an input. The
-monopolistic competition model uses the same demand with a constant
-markup over constant marginal cost. Switching models with
+Following @Armington1969, buyers distinguish steel by origin. Both
+models use the same CES demand and start from the same buyer prices
+and quantities. The models differ on the supply side. `armington()`
+uses a constant-elasticity schedule for each source. Monopolistic
+competition gives a constant markup over constant marginal cost.
+
+Switching models with
 `respecify()` preserves the starting purchases and tariff. To switch
 back to Armington, we would need to supply the elasticities again.
 
@@ -96,6 +99,34 @@ with a 0.90% output decline at fixed producer prices. Covered suppliers
 receive 1.11% more per unit as orders rise. Buyers therefore pay 11.03%
 less instead of 12% less, and covered imports rise 17.94% instead of
 19.90%.
+
+## Why does the buyer price fall by less than 12%?
+
+Write $p_i$ for the buyer price, $r_i$ for the producer price and $t_i$
+for the statutory duty. Then $p_i=(1+t_i)r_i$. With no quantity limit
+or supply shift, the supply elasticity $\epsilon_i$ links the change
+in sales to the change in the producer price. Combining the two gives
+
+$$
+\frac{p_{i1}}{p_{i0}} =
+\frac{1+t_{i1}}{1+t_{i0}}
+\left(\frac{q_{i1}}{q_{i0}}\right)^{1/\epsilon_i}.
+$$
+
+For covered steel, the duty alone would multiply the buyer price by
+$1.10/1.25=0.88$. The 17.94% increase in orders raises the producer
+price by a factor of $1.1794^{1/15}$. Multiplying the two gives about
+$0.8897$, a price decline of 11.03%. For domestic steel the
+duty stays at zero, so the entire price response comes from the decline
+in orders, $0.9943^{1/2.5}-1 \approx -0.23\%$.
+
+These calculations use reduced-form supply schedules. To interpret them
+as marginal cost curves, `trade` additionally assumes that sellers take
+prices as given. Under that assumption, producer surplus is net receipts
+less the area under inverse supply. The supply elasticities alone do
+not identify production costs.
+See the [model equations](https://oligopod.github.io/trade/reference/armington.html)
+for CES demand, market clearing, quantity limits and welfare.
 
 ## Compare with the USITC over four years
 
@@ -153,7 +184,12 @@ model is closer in all four years. Both models miss the extra spending
 on steel when manufacturers need it to keep producing.
 
 ```{r verify, include=FALSE}
-stopifnot(all(checkEquilibrium(cut)$status == "pass"),
+q_ratio <- calcQuantities(cut, FALSE) / calcQuantities(cut)
+p_ratio <- calcPrices(cut, FALSE) / calcPrices(cut)
+epsilon <- c(steel$domesticSupply, rep(steel$importSupply, 2))
+wedge <- c(1, 1.10 / 1.25, 1)
+stopifnot(max(abs(p_ratio - wedge * q_ratio^(1 / epsilon))) < 1e-9,
+          all(checkEquilibrium(cut)$status == "pass"),
           all(round(quantities(cut)[1:2], 2) == c(-.57, 17.94)),
           all(abs(arm[2, ] - annual$coveredImports) < abs(mon[2, ] - annual$coveredImports)),
           all(round(arm[1, ], 2) == c(1.01, 4.69, 1.05, 4.83, .61, 2.96, .93, 3.23)))

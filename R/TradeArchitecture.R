@@ -9,6 +9,9 @@
 #' corresponding antitrust methods supported by its economic model. Use
 #' simulate() for the post-policy state. Promoted TariffGameFit results
 #' retain their own pre- and post-policy accounts.
+#' [armington()] combines CES demand with constant-elasticity supply
+#' schedules. Market clearing determines prices and quantities. Producer
+#' surplus additionally assumes that inverse supply measures marginal cost.
 #'
 #' @aliases calcPrices,TradeFit-method calcMargins,TradeFit-method calcMC,TradeFit-method calcShares,TradeFit-method calcQuantities,TradeFit-method calcRevenues,TradeFit-method calcProducerSurplus,TradeFit-method
 #' @importClassesFrom antitrust StructuralFit
@@ -915,9 +918,11 @@ update.TradeFit <- function(object, ..., evaluate = TRUE) {
 #' can share a fitted market with fixed spending, no outside good, a
 #' substitution elasticity above one and full ownership groups. Bertrand
 #' requires at least two owners. CES marginal costs must be positive.
-#' The conversion keeps source labels, buyer
-#' prices, quantities, tariffs and ownership. It derives new marginal costs
-#' under the target pricing rule. When moving into Armington, supply
+#' The conversion preserves source labels, buyer prices, quantities,
+#' tariffs, ownership and the elasticity of substitution. Moving to Bertrand
+#' or monopolistic competition recovers marginal costs from the new pricing
+#' conditions. Moving to Armington anchors each inverse supply schedule at
+#' the fitted quantity and producer price net of duty. Supply
 #' `supplyElasticity` for every source, even on the return trip. The other
 #' models discard these elasticities. The baseline alone cannot identify them.
 #'

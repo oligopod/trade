@@ -21,9 +21,11 @@ corresponding antitrust methods supported by its economic model. Use
 simulate() for the post-policy state. Promoted TariffGameFit results
 retain their own pre- and post-policy accounts.
 Use \code{calibrate("ces", "armington", ...)} or \code{\link{armington}()}
-for competitive supply. Each Armington step uses the preceding equilibrium
-as its baseline. On other standard tariff and quota paths, the baseline remains the fitted
-market. To compare successive outcomes, use \code{pre = FALSE} on
+for CES demand with constant-elasticity supply schedules. Market clearing
+determines prices and quantities. Producer surplus additionally assumes
+that inverse supply measures marginal cost. Each Armington step uses the
+preceding equilibrium as its baseline. On other standard tariff and
+quota paths, the baseline remains the fitted market. To compare successive outcomes, use \code{pre = FALSE} on
 both results selected with \code{result_at()}.
 
   The trade architecture separates construction of a baseline structural

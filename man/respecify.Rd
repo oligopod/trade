@@ -47,9 +47,11 @@ Armington and standard CES Bertrand or monopolistic competition
 can share a fitted market with fixed spending, no outside good, a
 substitution elasticity above one and full ownership groups. Bertrand
 requires at least two owners. CES marginal costs must be positive.
-The conversion keeps source labels, buyer
-prices, quantities, tariffs and ownership. It derives new marginal costs
-under the target pricing rule. When moving into Armington, supply
+The conversion preserves source labels, buyer prices, quantities,
+tariffs, ownership and the elasticity of substitution. Moving to Bertrand
+or monopolistic competition recovers marginal costs from the new pricing
+conditions. Moving to Armington anchors each inverse supply schedule at
+the fitted quantity and producer price net of duty. Supply
 \code{supplyElasticity} for every source, even on the return trip. The other
 models discard these elasticities. The baseline alone cannot identify them.
 

@@ -24,9 +24,14 @@ government revenue is the tariff fraction times gross revenue.
 }
 \details{
 For Armington, \code{producer_price} is net of duty and \code{active}
-identifies the available sources. Unit gaps measure scarcity rents.
-\code{physical_cost} is marginal cost at the observed quantity.
-\code{producer_profit} integrates inverse supply and includes those rents.
+identifies the available sources. Revenue and duty receipts follow
+directly from prices, quantities and tariff rates. For producer accounts,
+the package assumes price-taking sellers. Under that assumption,
+\code{physical_cost} is inverse supply evaluated at the current quantity
+and measures marginal cost. \code{physical_unit_profit} measures the
+scarcity rent per unit. \code{producer_profit} reports producer surplus,
+equal to net revenue less the integral of inverse supply from zero to
+the quantity sold. This includes any rents retained by license holders.
 
 For other models with consumer price \eqn{p}, quantity \eqn{q}, tariff fraction \eqn{\tau}
 and physical unit cost \eqn{c}, retention is \eqn{r=1-\tau} and effective

@@ -28,7 +28,8 @@ counterfactual(
 named update for selected active products. Legacy trade fits do not
 support ownership changes.}
 
-\item{costs}{Proportional cost changes for supported models. Name products to update a subset. A value of -0.1 reduces cost by ten percent.}
+\item{costs}{Proportional cost changes for supported models. Name products to update a subset. A value of -0.1 reduces cost by ten percent.
+In Armington this shifts the inverse supply schedule down by ten percent at every quantity.}
 
 \item{exit}{Product indices or labels to remove, or a logical active-product vector. In plant Cournot, exit removes a product from every plant through subsequent steps. Log-linear inverse demand requires positive output for every product.}
 

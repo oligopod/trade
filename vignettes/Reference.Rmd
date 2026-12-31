@@ -212,16 +212,18 @@ so the domestic buyer price stays at 1 as the covered import price falls
 to 1.10. Buyers shift spending toward covered imports while keeping total
 spending on steel fixed.
 
-What if mills lower their prices as orders fall? Fit the same market
-with competitive supply using the USITC elasticities. A 1% increase in
-producer price now raises domestic supply by 2.5% and import supply by 15%.
+What if domestic prices fall as orders decline? Keep the same CES demand
+across origins [@Armington1969]. Replace fixed producer prices with
+constant-elasticity supply schedules using the USITC estimates. A 1%
+increase in producer price raises domestic supply by about 2.5% and
+import supply by about 15%.
 
 ```{r steel-armington}
-competitive <- armington(prices = 1 + steel_duty,
+steel_supply <- armington(prices = 1 + steel_duty,
   quantities = unname(calcQuantities(steel)), substitution = s$substitution,
   supplyElasticity = c(s$domesticSupply, rep(s$importSupply, 2)),
   tariffPre = tariff_rate(steel_duty), labels = names(calcQuantities(cut)))
-arm_cut <- simulate(competitive, counterfactual(duty = c(0, .10, 0)))
+arm_cut <- simulate(steel_supply, counterfactual(duty = c(0, .10, 0)))
 knitr::kable(rbind("Monopolistic competition" = quantity_pct(cut),
                    "Armington" = quantity_pct(arm_cut)), digits = 2)
 ```

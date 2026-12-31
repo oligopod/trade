@@ -12,17 +12,19 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
 How much of an import tariff reaches buyers when firms choose output
-instead of prices? We compare both models with competitive supply using the six beers in the
-[tariff guide](Reference.html). All three start from the same prices and quantities.
+instead of prices? We compare these two games with an Armington model
+that pairs CES demand with constant-elasticity supply schedules. All three
+use the same starting prices and quantities for the six beers in the
+[tariff guide](Reference.html).
 
 The beer comparison follows prices brand by brand. When plants supply the
 same good, buyers pay a common market price. How much of the lost import
 volume do domestic plants replace?
 
-## The same tariff under three forms of competition
+## The same tariff under three models
 
 Treat OTHER-LITE and OTHER-REG as imported and hold ownership fixed.
-Use the same 25% statutory tariff in both cases. As in the first guide,
+Use the same 25% statutory tariff in all three models. As in the first guide,
 the government receives 20% of the buyer's price.
 
 ```{r bertrand}
@@ -51,12 +53,12 @@ fit above would keep price competition.
 cournot <- with(b, logit_cournot_tariff(prices = prices,
   quantities = 100 * shares, margins = margins, owner = ownerPre,
   tariffPost = tau * imports, labels = product))
-# Illustrative elasticities for the competitive benchmark.
+# Illustrative elasticities for the Armington benchmark.
 sources <- armington(b$prices, 100 * b$shares, substitution = 2,
   supplyElasticity = rep(1, nrow(b)), labels = b$product, owner = b$ownerPre)
-competitive <- simulate(sources, counterfactual(duty = .25 * imports))
+arm_tax <- simulate(sources, counterfactual(duty = .25 * imports))
 changes <- data.frame(product = b$product,
-  armington_pct = 100 * calcPriceDelta(competitive),
+  armington_pct = 100 * calcPriceDelta(arm_tax),
   bertrand_pct = 100 * calcPriceDelta(taxed),
   cournot_pct = 100 * calcPriceDelta(cournot),
   units_before = 100 * b$shares,
@@ -65,7 +67,7 @@ knitr::kable(changes, digits = 2, row.names = FALSE)
 ```
 
 OTHER-LITE's price rises 14.4% under Bertrand, 10.1% under Cournot and
-9.1% under Armington. In the competitive benchmark each beer is a source.
+9.1% under Armington. Here each beer plays the role of a separate source.
 We assume a CES substitution elasticity of two, unit supply elasticities
 and fixed spending. Those illustrative assumptions replace the Logit
 demand and margin calibration, so this comparison changes more than conduct.

@@ -56,7 +56,7 @@
 # trade 0.9.1.9014
 
 - Use `armington()` or `calibrate("ces", "armington", ...)` to compare
-  competitive supply with strategic pricing. Supply can differ by source.
+  source-specific constant-elasticity supply schedules with strategic pricing.
   Simulate duties, quotas, capacity limits, entry, exit, quality, mergers
   and efficiencies, individually or in sequence.
 - Compare the Section 232 estimates over 2018–21 and see how much of

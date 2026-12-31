@@ -102,7 +102,13 @@ setMethod("summary", "TariffGameFit", function(object, market = FALSE,
 
 #' Product tariff accounts
 #'
-#' @details With retention \eqn{r=1-\tau} and physical unit cost \eqn{c},
+#' @details For Armington, revenue and duty receipts follow from the
+#' equilibrium prices, quantities and tariff rates. Producer accounts
+#' assume price-taking sellers. Under that assumption, inverse supply
+#' measures marginal cost and \code{producer_profit} is net revenue less
+#' the integral of inverse supply, including any rents sellers retain.
+#'
+#' For other models with retention \eqn{r=1-\tau} and physical unit cost \eqn{c},
 #' effective cost is \eqn{c/r}. Producer profit \eqn{(rp-c)q} and government
 #' revenue \eqn{\tau pq} sum to \eqn{(p-c)q}, including for subsidies.
 #'
@@ -164,6 +170,10 @@ tariff_accounts <- function(object, pre = FALSE) {
 #' separately from the established antitrust consumer-variation statistic.
 #' Producer surplus and government revenue are summed over all products in the
 #' wrapper; no nationality is inferred.
+#'
+#' For Armington, producer surplus assumes price-taking sellers and
+#' interprets inverse supply as marginal cost. Consumer compensation
+#' integrates aggregate demand under quasilinear preferences.
 #'
 #' @param object A `TariffGameFit` or simulated `Armington` object.
 #' @return A named list containing \code{physical_producer_surplus_delta},

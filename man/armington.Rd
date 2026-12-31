@@ -33,12 +33,15 @@
 \alias{diversion,TradeFit-method}
 \alias{plot,Armington,missing-method}
 \alias{plot,TradeFit,missing-method}
-\title{Who absorbs an import duty? Competitive supply with Armington demand}
+\title{Armington model with CES demand and constant-elasticity supply}
 \description{
-Buyers choose among sources of a good using constant elasticity of
-substitution (CES) demand. Each source supplies competitively along its
-own constant-elasticity supply curve. A tariff can affect both the price
-paid by buyers and the amount sellers keep.
+Following Armington (1969), buyers distinguish goods by place of production.
+The model combines constant elasticity of substitution (CES) demand across
+sources with a separate constant-elasticity supply schedule for each source.
+Each reduced-form schedule relates the price sellers receive to the
+quantity they sell. The model uses these schedules to predict prices and
+quantities. It additionally assumes price-taking sellers when interpreting
+inverse supply as marginal cost.
 }
 \usage{
 armington(prices, quantities, substitution, supplyElasticity,
@@ -70,31 +73,61 @@ observed margins.
 \section{Changing the pricing assumption}{
 Use \code{respecify(fit, conduct = "moncom")} or
 \code{respecify(fit, conduct = "bertrand")} to hold fitted purchases
-fixed and recover costs under another pricing rule. For the reverse
-direction supply one supply elasticity per source. See
+fixed and recover costs under another pricing rule. To switch back,
+provide a supply elasticity for each source. See
 \code{\link{respecify}} for the conditions and a worked example.
 }
 \details{
-The result has its own class within the common \code{TradeFit} workflow.
-Both \code{CES} and \code{MonComCES} use firm pricing conditions. Here
-buyer prices instead clear source supply or a binding quantity limit.
-Inheriting either class would give inappropriate markup and profit methods.
-
-With fitted spending shares \eqn{w_i}, substitution elasticity \eqn{s}
-and buyer price ratios \eqn{b_i}, the CES index relative to baseline is
-\eqn{P=(\sum_i w_i b_i^{1-s})^{1/(1-s)}}. At \eqn{s=1} use the geometric mean.
-With aggregate demand elasticity \eqn{d}, quantity ratios are
-\eqn{P^{s+d} b_i^{-s}}. The model equates each to the corresponding
-producer price ratio raised to the supply elasticity. It solves for the
-log index and checks demand and supply at each source.
-
+A tariff changes the price buyers pay relative to the price sellers
+receive. To predict prices and quantities, \code{armington()} clears
+each market using the supplied elasticities. A single observation per
+source fixes a point on each schedule but cannot identify its slope.
+The model has its own class within the \code{TradeFit} workflow because
+\code{CES} and \code{MonComCES} use firm pricing conditions to infer markups.
+}
+\section{CES demand}{
+Let \eqn{p_{i0}} and \eqn{q_{i0}} denote the reference buyer price and
+quantity of source \eqn{i}. Reference spending is
+\eqn{E_0 = \sum_i p_{i0} q_{i0}} and the spending weights are
+\eqn{w_i = p_{i0} q_{i0}/E_0}. Write \eqn{b_i = p_i/p_{i0}} for the
+buyer price ratio and \eqn{a_i} for the quality multiplier (initially one).
+For substitution elasticity \eqn{\sigma} (\code{substitution}), the
+price index relative to the initial market is
+\deqn{P = \left(\sum_i w_i a_i b_i^{1-\sigma}\right)^{1/(1-\sigma)}.}{
+P = (sum_i w_i a_i b_i^(1-sigma))^(1/(1-sigma)).}
+Sum over active sources. At \eqn{\sigma = 1}, weights and quality stay
+fixed and \eqn{P = \prod_i b_i^{w_i}} is the weighted geometric mean. With aggregate quantity elasticity
+\eqn{d} (\code{demandElasticity}), source demand is
+\deqn{q_i/q_{i0} = a_i P^{\sigma+d} b_i^{-\sigma}.}{
+q_i/q_i0 = a_i P^(sigma+d) b_i^(-sigma).}
+Total spending is \eqn{E_0 P^{1+d}}, so the default \eqn{d=-1} holds
+spending fixed. \code{elast()} gives demand elasticities with quantities
+in rows and buyer prices in columns. \code{elast(result, market = TRUE)}
+returns \code{demandElasticity}.
+}
+\section{Supply and market clearing}{
+With a statutory duty \eqn{t_i}, the producer receives
+\eqn{r_i = p_i/(1+t_i) = (1-\tau_i)p_i}, where
+\eqn{\tau_i = t_i/(1+t_i)} is the buyer-price fraction.
 Use \code{calcPrices(result, pre = FALSE)} for buyer prices and add
-\code{producer = TRUE} for net receipts per unit. \code{calcMC()} evaluates
-inverse supply. \code{calcMargins()} gives the gap between receipts and
-marginal cost as a fraction of receipts, or in levels with \code{level = TRUE}.
-\code{elast()} reports demand elasticities, with quantities in rows and
-buyer prices in columns. \code{elast(result, market = TRUE)} returns
-\code{demandElasticity}.
+\code{producer = TRUE} for producer prices.
+
+Let \eqn{c_i} be the supply price at reference output, initially
+\eqn{r_{i0}}. A change in \code{costs} scales \eqn{c_i} by one
+plus the specified change. For supply elasticity \eqn{\epsilon_i}
+(\code{supplyElasticity}), inverse supply is
+\deqn{S_i(q) = c_i (q/q_{i0})^{1/\epsilon_i}.}{
+S_i(q) = c_i (q/q_i0)^(1/epsilon_i).}
+With \code{Inf}, the schedule is horizontal at \eqn{c_i}.
+Without a binding limit, \eqn{r_i = S_i(q_i)}. A quota or capacity
+limit \eqn{L_i} can leave a gap between the two prices. For a finite limit,
+\deqn{q_i \le L_i, \quad r_i \ge S_i(q_i), \quad
+(L_i-q_i)(r_i-S_i(q_i)) = 0.}{
+q_i <= L_i, r_i >= S_i(q_i), (L_i-q_i)(r_i-S_i(q_i)) = 0.}
+For each trial value of \eqn{P}, the solver clears each source, raising
+its buyer price if necessary to keep demand within the limit. It then
+finds the index consistent with those prices. Ownership does not enter
+these equations.
 }
 \section{Inspecting the model}{
 The following methods work on the calibrated Armington fit and on a
@@ -105,7 +138,7 @@ selects the outcome.
 \describe{
 \item{Parameters}{\code{getParms(object, digits = 10, pre = TRUE)} reports
 the supplied elasticities, active CES weights including quality changes,
-and physical marginal costs. Weights use the original expenditure scale.
+and inverse supply values (\code{mc}). Weights use the original expenditure scale.
 \code{calcSlopes(object)} returns a copy with reference spending weights
 recomputed from reference prices and quantities. It keeps the supplied
 elasticities and does not change a policy or solve a new equilibrium.}
@@ -123,8 +156,8 @@ Both retain inactive rows. \code{hhi(object, pre = TRUE, revenue = FALSE)}
 aggregates quantity shares by owner, then sums squared percentage shares.
 Use \code{revenue = TRUE} for buyer spending. All demand is allocated to
 modeled sources, so \code{insideonly} has no effect. If sources are country
-groups the index describes concentration across those groups. A change in
-this index alone has no competitive price effect.}
+groups the index describes concentration across those groups. The index does
+not enter the market-clearing equations.}
 \item{Demand}{\code{diversion()} reports the units gained by each column
 per unit lost by each row after a small price increase. With
 \code{revenue = TRUE}, it values those units at prevailing prices.
@@ -144,8 +177,8 @@ starts from the preceding equilibrium. Supply full tariff vectors as
 \code{duty} (statutory rates) or \code{tariff} (buyer-price fractions).
 A scalar applies to every source.
 \describe{
-\item{Mergers}{\code{ownership} changes who earns the surplus. A change
-of owner alone leaves competitive prices and quantities unchanged.
+\item{Mergers}{\code{ownership} changes how the model groups sources
+and allocates surplus. Ownership alone leaves prices and quantities unchanged.
 \code{costs} shifts inverse supply proportionally at every quantity.
 Use a named vector to assign efficiencies to selected sources.}
 \item{Entry, exit and quality}{These changes require substitution above
@@ -166,14 +199,36 @@ The tighter ceiling applies. Free licenses leave scarcity rents with
 sellers. Limits must permit a unique clearing price index.}
 }
 }
-\section{Welfare}{
-Producer surplus integrates inverse supply. Without binding limits it
-equals net revenue divided by one plus the supply elasticity.
-\code{CV()} integrates aggregate demand between the two CES indices,
-assuming quasilinear preferences for the outside good. Positive values
-mean buyers require compensation. \code{tariff_welfare()} reports
-consumer gains with the opposite sign. It counts all producers. Use
-\code{tariff_accounts()} for a particular country or owner.
+\section{Costs, margins and welfare}{
+\strong{Producers.} A reduced-form supply response alone does not identify
+production costs. For producer accounting, the package assumes price-taking
+sellers and interprets \code{calcMC()}, the value of inverse supply, as
+marginal cost. \code{calcMargins()} returns the gap
+\eqn{r_i-S_i(q_i)} divided by \eqn{r_i}, or the gap itself with
+\code{level = TRUE}. Without a binding limit, the producer price
+equals marginal cost. The seller can still earn surplus on units
+that cost less to produce. With free licenses, sellers also retain any
+scarcity rents. \code{calcProducerSurplus()} reports
+\deqn{PS_i = r_i q_i - \int_0^{q_i} S_i(x)\,dx
+= r_i q_i - \frac{q_i S_i(q_i)}{1+1/\epsilon_i}.}{
+PS_i = r_i q_i - integral from 0 to q_i of S_i(x) dx
+= r_i q_i - q_i S_i(q_i)/(1+1/epsilon_i).}
+Without a binding limit this reduces to \eqn{r_i q_i/(1+\epsilon_i)}.
+
+\strong{Buyers.} Consumer compensation depends on demand and the change
+in the price index. Under quasilinear preferences, \code{CV()} reports
+\deqn{CV = E_0 \int_{P_{\rm pre}}^{P_{\rm post}} u^d\,du.}{
+CV = E_0 times the integral of u^d from P_pre to P_post.}
+For fixed spending this is \eqn{E_0 \log(P_{\rm post}/P_{\rm pre})}{E_0 log(P_post/P_pre)}.
+Positive values mean buyers require compensation.
+
+\strong{Government.} Duty receipts are \eqn{\sum_i \tau_i p_i q_i}.
+\code{\link{tariff_welfare}} reports changes in receipts, producer
+surplus across all sources and consumer gains (negative compensation).
+Use \code{\link{tariff_accounts}} to select particular sources or owners.
+}
+\references{
+\insertRef{Armington1969}{trade}
 }
 \examples{
 x <- subset(section232, metal == "Steel")

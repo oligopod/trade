@@ -21,6 +21,7 @@
 #'   named update for selected active products. Legacy trade fits do not
 #'   support ownership changes.
 #' @param costs Proportional cost changes for supported models. Name products to update a subset. A value of -0.1 reduces cost by ten percent.
+#'   In Armington this shifts the inverse supply schedule down by ten percent at every quantity.
 #' @param exit Product indices or labels to remove, or a logical active-product vector. In plant Cournot, exit removes a product from every plant through subsequent steps. Log-linear inverse demand requires positive output for every product.
 #' @param capacity Positive quantity limits by source for Armington or nonnegative limits by plant for plant Cournot. Zero shuts down a plant. Use Inf for no limit.
 #' @param tariff Post-policy tariff fractions of the buyer price. For example,

@@ -62,8 +62,9 @@ stay fixed in the example because producers charge a constant markup
 over constant costs.
 
 In the [Armington model](https://oligopod.github.io/trade/reference/armington.html),
-buyers substitute among sources and producers adjust supply when prices
-change. The predicted steel output gain is 1.01%.
+buyers distinguish steel by origin, following [Armington (1969)](https://doi.org/10.2307/3866403).
+We keep CES demand and give each source a constant-elasticity supply
+schedule. The model predicts a 1.01% gain in domestic steel output.
 Letting manufacturers adjust metal spending and using the Commission's
 industry purchases raises it to 2.17%, matching the published estimate.
 
@@ -72,6 +73,10 @@ raises covered import quantities by 19.90% and reduces domestic
 quantities by 0.90% with fixed producer prices. With the same demand and
 the Commission's supply elasticities, Armington predicts a 17.94% increase
 in covered imports and a 0.57% decline in domestic output.
+
+These predictions use the supply response to producer prices. To measure
+producer surplus, `trade` additionally assumes that sellers take prices
+as given and that inverse supply measures marginal cost.
 
 [Explore the Section 232 data and calculations](https://oligopod.github.io/trade/reference/section232.html)
 

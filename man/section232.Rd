@@ -37,9 +37,8 @@ for new quantities gives the duty-free comparison market.
 
 The example holds spending on each metal fixed and uses the CES
 monopolistic-competition markup, with a producer margin of one divided by
-the substitution elasticity. The USITC instead models competitive supply
-with finite elasticities and allows downstream industries to adjust input
-purchases.
+the substitution elasticity. The USITC uses finite supply elasticities
+and allows downstream industries to adjust input purchases.
 
 \strong{Reading the comparison.} The example prices each variety at a
 constant markup over constant marginal cost. Domestic producers face no
@@ -52,8 +51,10 @@ the aluminum calibration (elasticity 6.05 versus 1.49). Initial spending
 shares also affect the response. Both declines exceed the USITC's
 model estimates of 29.80 and 23.68 percent, respectively.
 
-The \code{\link{armington}} example uses the supply elasticities in the data
-to let producers adjust prices along upward-sloping supply curves.
+The \code{\link{armington}} example keeps CES demand and fixed spending.
+It uses the USITC supply elasticities to specify how the price received
+by each source varies with its sales. This calculation requires no
+estimate of producers' marginal costs.
 There, the 25 percent steel duty raises domestic prices by 0.40 percent
 relative to no duty, compared with the USITC estimate of 0.86 percent.
 Using the Commission's industry purchases and allowing metal spending

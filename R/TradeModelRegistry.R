@@ -5,7 +5,8 @@
 #'
 #' @param demand A demand-system name, such as \code{"logit"} or \code{"ces"}.
 #' @param conduct A conduct name, such as \code{"bertrand"} or
-#'   \code{"cournot"}. Use \code{"armington"} with \code{"ces"} for competitive supply.
+#'   \code{"cournot"}. Use \code{"armington"} with \code{"ces"} for
+#'   source-specific constant-elasticity supply schedules.
 #' @param variant An implemented model variant. The standard variant is
 #'   \code{"standard"}; \code{"alm"} covers Logit and CES under Bertrand or Cournot competition. Check \code{supportedModels()} for available routes.
 #' @param policy The policy state represented by the legacy model. Supported
