@@ -1,9 +1,14 @@
-# trade 0.9.1.9021
+# trade 0.9.1.9023
 
 - Models now match named exit masks and policy changes to fitted labels.
   Check a proposed path before solving with `antitrust::validate_counterfactual()`.
   Use `antitrust::model_capabilities()` to distinguish standard, promoted
   accounting and competitive supply fits.
+
+# trade 0.9.1.9022
+
+- Logit and CES monopolistic competition now preserve observed sales when
+  market elasticity identifies the outside share.
 
 # trade 0.9.1.9020
 

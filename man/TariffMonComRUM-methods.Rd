@@ -48,4 +48,11 @@ follows from regressing margins on reciprocal prices through the origin.
 For CES, the elasticity equals the reciprocal of the mean observed margin.
 Bounded optimization handles solutions outside the admissible range and
 CES fits with a joint outside-share residual.
+
+When market elasticity identifies the outside share, calibration preserves
+the observed quantities of the inside products. Total market size divides
+inside sales by the fitted inside share. Logit measures sales in units
+and CES measures them in buyer expenditure. If a CES fit also uses an
+observed outside share, that share enters the objective as a moment and
+can differ from the fitted share.
 }
