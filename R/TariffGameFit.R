@@ -194,3 +194,48 @@ setClass(
     core = if (is.null(core)) character() else as.character(core)
   )
 }
+
+#' @rdname trade-architecture
+#' @importFrom antitrust model_capabilities
+#' @exportMethod model_capabilities
+setMethod("model_capabilities", "TradeFit", function(object) {
+  flags <- .trade_counterfactual_capabilities(object@spec)
+  model <- object@model
+  conditions <- reasons <- character()
+  if (is(model, "Armington")) {
+    if (model@substitution <= 1) {
+      reasons[c("entry", "exit", "quality")] <- "Requires substitution elasticity above one."
+    } else conditions["entry"] <- "Supply positive spending weight, cost and supplyElasticity."
+  } else {
+    reasons[c("ownership", "costs", "entry")] <- "Standard policy fits fix ownership, costs and product dimension."
+  }
+  if (is(model, "TariffCournot") && any(model@demand != "linear")) {
+    if (all(model@demand != "linear")) reasons["exit"] <- "Log-linear demand requires positive output."
+    else conditions["exit"] <- "Only products with linear inverse demand can exit."
+  }
+  if (is(model, "TariffAIDS") && anyNA(model@prices))
+    conditions["welfare"] <- "Check spending scale and price normalization."
+  ops <- c(names(flags)[flags], "path", "welfare")
+  antitrust::capability_table(setdiff(ops, c(names(reasons), names(conditions))), conditions, reasons)
+})
+
+#' @rdname trade-architecture
+#' @exportMethod model_capabilities
+setMethod("model_capabilities", "TariffGameFit", function(object) {
+  ops <- c("exit", "tariff", "costs", "path", "welfare")
+  conditions <- reasons <- character()
+  if (.trade_game_native_fit(object)) {
+    role <- if (.trade_game_is_stack(object)) "leader" else "core"
+    ops <- c(ops, role)
+    conditions["ownership"] <- paste("Supply active firm IDs for", role, "after ownership changes.")
+    reasons[c("entry", "quality")] <- "The promoted role game fixes its demand state."
+  } else {
+    ops <- c(ops, "ownership", "quality")
+    conditions["entry"] <- "Use positive physical costs and specify any entrant tariff."
+    if (class(object@model)[1L] %in% c("Logit", "LogitNests", "LogitALM", "LogitNestsALM"))
+      conditions["combine"] <- "Combine products under common post-step ownership."
+    if (object@spec$conduct == "auction2nd")
+      conditions["tariff"] <- "Active products of one bidder must share a tariff."
+  }
+  antitrust::capability_table(setdiff(ops, names(conditions)), conditions, reasons)
+})

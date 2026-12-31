@@ -124,93 +124,19 @@ NULL
   }
 
   state <- object@tariff_state
-  n <- length(state$labels)
-  tau <- .trade_game_normalize_tariff(
-    if (is.null(tariffPost)) state$tariffPost else tariffPost,
-    n, state$labels, "tariffPost"
-  )
-  subset <- if (is.null(subset)) state$subsetPost else subset
-  if (!is.logical(subset) || length(subset) != n || anyNA(subset) || !any(subset)) {
-    if (is.numeric(subset) || is.character(subset)) {
-      subset <- .counterfactual_subset(subset, n, state$labels)
-    } else {
-      .trade_game_error("trade_tariff_invalid_subset",
-                        "'subset' must retain at least one product")
-    }
-  }
-  owner <- .trade_game_normalize_owner(ownerPost, state$ownerPost, state$labels, subset)
-  owner_changed <- !identical(owner, state$ownerPost)
-  delta_physical <- .trade_game_normalize_delta(
-    if (is.null(mcDelta)) state$mcDeltaPhysical else mcDelta,
-    n, state$labels
-  )
-  ## The native second-score mechanism has no dominant portfolio-selection
-  ## rule under different retentions within one bidder. Other games use
-  ## product-level retained-profit equations in the upstream simulators.
-  if (identical(object@spec$conduct, "auction2nd")) {
-    .trade_game_uniform_tariff(tau[subset], owner[subset], "auction post-policy")
-  }
-
+  priceStart <- .trade_named_vector(priceStart, state$labels, "priceStart")
+  plan <- .trade_game_policy(object, tariffPost, ownerPost, leadersPost, corePost, mcDelta, subset)
+  tau <- plan$tau
+  subset <- plan$subset
+  owner <- plan$owner
+  delta_physical <- plan$delta_physical
+  delta_effective <- plan$delta_effective
+  leaders <- plan$leaders
+  core <- plan$core
+  kpost <- plan$kpost
+  cpost <- plan$cpost
+  rpost <- plan$rpost
   native_fit <- .trade_game_native_fit(object)
-  is_stack <- .trade_game_is_stack(object)
-  is_core <- .trade_game_is_core(object)
-  if (!native_fit && (!is.null(leadersPost) || !is.null(corePost))) {
-    .trade_game_error("trade_tariff_invalid_roles",
-                      "leadersPost/corePost are only meaningful for native coordination games")
-  }
-  if (native_fit && is_stack && !is.null(corePost)) {
-    .trade_game_error("trade_tariff_invalid_roles",
-                      "corePost is only meaningful for CoreFringe games")
-  }
-  if (native_fit && is_core && !is.null(leadersPost)) {
-    .trade_game_error("trade_tariff_invalid_roles",
-                      "leadersPost is only meaningful for Stackelberg games")
-  }
-  roles_pre <- state$leadersPre
-  cores_pre <- state$corePre
-  leaders <- if (is.null(leadersPost)) {
-    if (owner_changed && is_stack) {
-      .trade_game_error("trade_tariff_roles_required",
-                        "leadersPost must be supplied when ownership changes")
-    }
-    state$leadersPost
-  } else as.character(leadersPost)
-  core <- if (is.null(corePost)) {
-    if (owner_changed && is_core) {
-      .trade_game_error("trade_tariff_roles_required",
-                        "corePost must be supplied when ownership changes")
-    }
-    state$corePost
-  } else as.character(corePost)
-  if (native_fit) {
-    valid_firms <- unique(owner[subset])
-    if (length(leaders) && anyDuplicated(leaders)) {
-      .trade_game_error("trade_tariff_invalid_roles",
-                        "leadersPost must contain unique firm IDs")
-    }
-    if (length(core) && anyDuplicated(core)) {
-      .trade_game_error("trade_tariff_invalid_roles",
-                        "corePost must contain unique firm IDs")
-    }
-    if (length(leaders) && any(!leaders %in% valid_firms)) {
-      .trade_game_error("trade_tariff_invalid_roles",
-                        "leadersPost contains a firm absent from active post ownership")
-    }
-    if (length(core) && any(!core %in% valid_firms)) {
-      .trade_game_error("trade_tariff_invalid_roles",
-                        "corePost contains a firm absent from active post ownership")
-    }
-  }
-
-  cpost <- state$cPre * (1 + delta_physical)
-  rpost <- .tariff_retention(tau)
-  kpost <- .tariff_effective_cost(cpost, tau)
-  if (any(!is.finite(cpost) | cpost <= 0) || any(!is.finite(kpost) | kpost <= 0)) {
-    .trade_game_error("trade_tariff_invalid_cost_state",
-                      "post physical and effective costs must be finite and positive")
-  }
-  delta_effective <- kpost / state$kappaPre - 1
-
   unchanged <- !isTRUE(state$environment_changed) && identical(tau, state$tariffPost) &&
     identical(owner, state$ownerPost) && identical(subset, state$subsetPost) &&
     identical(leaders, state$leadersPost) &&
@@ -292,3 +218,98 @@ setMethod("respecify", "TariffGameFit", function(object, demand = NULL,
     "respecify() is unsupported for TariffGameFit; promote the immutable source fit under a new specification"
   )
 })
+
+
+# Resolve economic inputs once for both preflight and simulation.
+.trade_game_policy <- function(object, tariffPost, ownerPost, leadersPost, corePost, mcDelta, subset) {
+  state <- object@tariff_state
+  n <- length(state$labels)
+  tau <- .trade_game_normalize_tariff(
+    if (is.null(tariffPost)) state$tariffPost else tariffPost,
+    n, state$labels, "tariffPost"
+  )
+  subset <- if (is.null(subset)) state$subsetPost else
+    .trade_named_vector(subset, state$labels, "subset")
+  if (!is.logical(subset) || length(subset) != n || anyNA(subset) || !any(subset)) {
+    if (is.numeric(subset) || is.character(subset)) {
+      subset <- .counterfactual_subset(subset, n, state$labels)
+    } else {
+      .trade_game_error("trade_tariff_invalid_subset",
+                        "'subset' must retain at least one product")
+    }
+  }
+  owner <- .trade_game_normalize_owner(ownerPost, state$ownerPost, state$labels, subset)
+  owner_changed <- !identical(owner, state$ownerPost)
+  delta_physical <- .trade_game_normalize_delta(
+    if (is.null(mcDelta)) state$mcDeltaPhysical else mcDelta,
+    n, state$labels
+  )
+  ## The native second-score mechanism has no dominant portfolio-selection
+  ## rule under different retentions within one bidder. Other games use
+  ## product-level retained-profit equations in the upstream simulators.
+  if (identical(object@spec$conduct, "auction2nd")) {
+    .trade_game_uniform_tariff(tau[subset], owner[subset], "auction post-policy")
+  }
+
+  native_fit <- .trade_game_native_fit(object)
+  is_stack <- .trade_game_is_stack(object)
+  is_core <- .trade_game_is_core(object)
+  if (!native_fit && (!is.null(leadersPost) || !is.null(corePost))) {
+    .trade_game_error("trade_tariff_invalid_roles",
+                      "leadersPost/corePost are only meaningful for native coordination games")
+  }
+  if (native_fit && is_stack && !is.null(corePost)) {
+    .trade_game_error("trade_tariff_invalid_roles",
+                      "corePost is only meaningful for CoreFringe games")
+  }
+  if (native_fit && is_core && !is.null(leadersPost)) {
+    .trade_game_error("trade_tariff_invalid_roles",
+                      "leadersPost is only meaningful for Stackelberg games")
+  }
+  leaders <- if (is.null(leadersPost)) {
+    if (owner_changed && is_stack) {
+      .trade_game_error("trade_tariff_roles_required",
+                        "leadersPost must be supplied when ownership changes")
+    }
+    state$leadersPost
+  } else as.character(leadersPost)
+  core <- if (is.null(corePost)) {
+    if (owner_changed && is_core) {
+      .trade_game_error("trade_tariff_roles_required",
+                        "corePost must be supplied when ownership changes")
+    }
+    state$corePost
+  } else as.character(corePost)
+  if (native_fit) {
+    valid_firms <- unique(owner[subset])
+    if (length(leaders) && anyDuplicated(leaders)) {
+      .trade_game_error("trade_tariff_invalid_roles",
+                        "leadersPost must contain unique firm IDs")
+    }
+    if (length(core) && anyDuplicated(core)) {
+      .trade_game_error("trade_tariff_invalid_roles",
+                        "corePost must contain unique firm IDs")
+    }
+    if (length(leaders) && any(!leaders %in% valid_firms)) {
+      .trade_game_error("trade_tariff_invalid_roles",
+                        "leadersPost contains a firm absent from active post ownership")
+    }
+    if (length(core) && any(!core %in% valid_firms)) {
+      .trade_game_error("trade_tariff_invalid_roles",
+                        "corePost contains a firm absent from active post ownership")
+    }
+  }
+
+  cpost <- state$cPre * (1 + delta_physical)
+  rpost <- .tariff_retention(tau)
+  kpost <- .tariff_effective_cost(cpost, tau)
+  if (any(!is.finite(cpost) | cpost <= 0) || any(!is.finite(kpost) | kpost <= 0)) {
+    .trade_game_error("trade_tariff_invalid_cost_state",
+                      "post physical and effective costs must be finite and positive")
+  }
+  delta_effective <- kpost / state$kappaPre - 1
+
+  list(tau = tau, subset = subset, owner = owner, delta_physical = delta_physical,
+       delta_effective = delta_effective, leaders = leaders, core = core,
+       kpost = kpost, cpost = cpost, rpost = rpost)
+}

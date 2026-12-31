@@ -189,6 +189,7 @@ setGeneric(
     if (!is.numeric(value)) {
       stop("'tariffPre' must be a finite numeric tariff matrix")
     }
+    value <- .trade_plant_matrix(value, model@labels, "tariffPre")
     value <- .normalize_tariff_matrix(value, dims, "tariffPre")
     return(list(name = allowed, pre = value, post = value,
                 dimensions = dims, quantities = model@quantities))
@@ -202,7 +203,7 @@ setGeneric(
     0L
   }
   if (!n) stop("the fitted source model does not expose a product dimension")
-  value <- arguments[[allowed]]
+  value <- .trade_named_vector(arguments[[allowed]], model@labels, allowed)
   default <- if (handler == "quota_vector") Inf else 0
   if (is.null(value)) value <- rep(default, n)
   ## A scalar with an explicit dim attribute is a malformed matrix input,

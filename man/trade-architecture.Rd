@@ -1,6 +1,8 @@
 \name{trade-architecture}
 \alias{trade-architecture}
 \alias{TradeFit-class}
+\alias{model_capabilities,TradeFit-method}
+\alias{model_capabilities,TariffGameFit-method}
 \alias{calcPrices,TradeFit-method}
 \alias{calcMargins,TradeFit-method}
 \alias{calcMC,TradeFit-method}
@@ -27,6 +29,17 @@ that inverse supply measures marginal cost. Each Armington step uses the
 preceding equilibrium as its baseline. On other standard tariff and
 quota paths, the baseline remains the fitted market. To compare successive outcomes, use \code{pre = FALSE} on
 both results selected with \code{result_at()}.
+
+  Use \code{antitrust::model_capabilities(fit)} to inspect the fitted
+  route. For example, a tariff accounting fit allows ownership changes
+  while a standard Bertrand tariff fit fixes ownership. Call
+  \code{antitrust::validate_counterfactual(fit, proposal)} before simulation
+  to check product IDs, dimensions and policy restrictions across steps.
+  Validation does not establish equilibrium existence or convergence.
+  Named logical exit masks, tariffs and quotas must cover each fitted
+  label once, including previous exits and new entrants. Unnamed masks
+  and vectors use model order. For plant schedules and tariffs, row
+  names identify plants and column names identify products.
 
   The trade architecture separates construction of a baseline structural
   model from policy counterfactual simulation.  Existing trade S4 objects

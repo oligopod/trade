@@ -14,10 +14,12 @@
   if (!methods::is(cf, "Counterfactual")) {
     .trade_game_error("trade_tariff_invalid_simulation", "expected a Counterfactual")
   }
+  methods::validObject(cf)
   supported <- c("ownership", "costs", "exit", "tariff", "leader", "core", "entry")
   if (!.trade_game_native_fit(object)) supported <- c(supported, "quality")
   if (!.trade_game_native_fit(object) && class(object@model)[1L] %in%
       c("Logit", "LogitNests", "LogitALM", "LogitNestsALM")) supported <- c(supported, "combine")
+  state <- object
   for (step in cf@steps) {
     bad <- setdiff(names(step@changes), supported)
     if (length(bad)) {
@@ -40,6 +42,7 @@
         if (!is.null(e@extras$tariff)) .trade_game_entrant_tariff(e@extras$tariff)
       }
     }
+    state <- .trade_game_step(state, step, validate_only = TRUE)
   }
   invisible(cf)
 }
@@ -54,7 +57,7 @@
   owners
 }
 
-.trade_game_step <- function(object, step) {
+.trade_game_step <- function(object, step, validate_only = FALSE) {
   previous <- object@tariff_state
   if (!is.null(step@changes$combine)) {
     current <- antitrust::advance_market(object@model)
@@ -85,9 +88,11 @@
   # A prior step's solved quantities, including its outside alternative,
   # constitute the actual pre-step market. Entry's synthetic starting prices
   # must not rewrite those accounts or add pre-entry output.
-  state$previous_model <- object@model
-  state$baseline_prices <- c(.trade_game_prices(object@model, FALSE), rep(NA_real_, added))
-  state$baseline_quantities <- c(.trade_game_account_quantities(object, FALSE), rep(0, added))
+  if (!validate_only) {
+    state$previous_model <- object@model
+    state$baseline_prices <- c(.trade_game_prices(object@model, FALSE), rep(NA_real_, added))
+    state$baseline_quantities <- c(.trade_game_account_quantities(object, FALSE), rep(0, added))
+  }
   if (added) {
     labels <- vapply(entrants, function(e) e@label, character(1))
     costs <- vapply(entrants, function(e) e@cost, numeric(1))
@@ -150,6 +155,24 @@
   }
   if (!any(active)) {
     .trade_game_error("trade_tariff_invalid_subset", "a path step must retain at least one active product")
+  }
+  if (any(names(changes$quality) %in% state$labels[!active]))
+    stop("Quality references a product that is not active")
+  if (validate_only) {
+    # Only the structural state advances. No prices or quantities are solved.
+    plan <- .trade_game_policy(working, changes$tariff, changes$ownership,
+                               changes$leader, changes$core, changes$costs, active)
+    state$ownerPost <- plan$owner
+    state$leadersPost <- plan$leaders
+    state$corePost <- plan$core
+    state$subsetPost <- active
+    state$tariffPost <- plan$tau
+    state$retentionPost <- plan$rpost
+    state$kappaPost <- plan$kpost
+    state$cPost <- plan$cpost
+    working@tariff_state <- state
+    working@model@subset <- active
+    return(working)
   }
   result <- .trade_game_simulate(working, tariffPost = changes$tariff,
     ownerPost = changes$ownership, mcDelta = changes$costs %||% 0,
