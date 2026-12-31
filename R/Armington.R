@@ -10,18 +10,23 @@ setClass("Armington", slots = c(
 
 #' @export
 #' @rdname armington
-armington <- function(prices, quantities, substitution, supplyElasticity,
-                      demandElasticity = -1, tariffPre = NULL, labels = NULL,
-                      owner = NULL) {
+armington <- function(prices, quantities = NULL, substitution = NULL,
+                      supplyElasticity = NULL, demandElasticity = -1,
+                      tariffPre = NULL, labels = NULL, owner = NULL,
+                      shares = NULL, insideSize = NULL, grossMargins = NULL,
+                      margins = NULL, calibration = NULL, gamma = NULL,
+                      ownerPre = NULL) {
   calibrate("ces", "armington", prices = prices, quantities = quantities,
             substitution = substitution, supplyElasticity = supplyElasticity,
             demandElasticity = demandElasticity, tariffPre = tariffPre,
-            labels = labels, owner = owner)
+            labels = labels, owner = owner, shares = shares, insideSize = insideSize,
+            grossMargins = grossMargins, margins = margins, calibration = calibration,
+            gamma = gamma, ownerPre = ownerPre)
 }
 
-.arm_vector <- function(x, labels, field, infinite = FALSE) {
+.arm_vector <- function(x, labels, field, infinite = FALSE, missing_ok = FALSE) {
   if (!is.numeric(x) || !is.null(dim(x)) || length(x) != length(labels) ||
-      anyNA(x) || (!infinite && any(!is.finite(x))))
+      any(is.nan(x)) || (!missing_ok && anyNA(x)) || (!infinite && any(is.infinite(x))))
     stop(field, " must be a numeric vector with one value per source")
   if (!is.null(names(x))) {
     if (!setequal(names(x), labels)) stop(field, " names must match source labels")
@@ -34,31 +39,67 @@ armington <- function(prices, quantities, substitution, supplyElasticity,
   is.numeric(x) && is.null(dim(x)) && length(x) == 1L && is.finite(x)
 }
 
-.arm_calibrate <- function(prices, quantities, substitution, supplyElasticity,
-                           demandElasticity = -1, tariffPre = NULL, labels = NULL,
-                           owner = NULL) {
+.arm_labels <- function(prices, labels, purchases) {
   n <- length(prices)
-  if (is.null(labels)) labels <- names(prices) %||% paste0("Source", seq_len(n))
+  if (is.null(labels)) labels <- names(prices) %||% names(purchases) %||% paste0("Source", seq_len(n))
   if (!is.character(labels) || !is.null(dim(labels)) || n < 2L ||
       length(labels) != n || anyNA(labels) || any(!nzchar(trimws(labels))) ||
-      anyDuplicated(labels)) stop("Supply at least two sources with unique, nonempty labels")
-  labels <- unname(labels)
+      anyDuplicated(labels)) stop("Supply at least two sources with unique, nonempty labels (check vector names)")
+  unname(labels)
+}
+
+.arm_calibrate <- function(prices, quantities = NULL, substitution = NULL,
+                           supplyElasticity = NULL, demandElasticity = -1,
+                           tariffPre = NULL, labels = NULL, owner = NULL,
+                           shares = NULL, insideSize = NULL, grossMargins = NULL,
+                           margins = NULL, calibration = NULL, gamma = NULL,
+                           ownerPre = NULL) {
+  if (!is.null(owner) && !is.null(ownerPre)) stop("Use either owner or ownerPre")
+  owner <- owner %||% ownerPre
+  if (!is.null(substitution) && !is.null(gamma)) stop("Use either substitution or gamma")
+  substitution <- substitution %||% gamma
+  n <- length(prices)
+  labels <- .arm_labels(prices, labels, quantities %||% shares)
   p <- .arm_vector(prices, labels, "prices")
+  if (any(p <= 0)) stop("prices must be positive")
+  if (is.null(quantities) == is.null(shares))
+    stop("Supply either quantities or expenditure shares with insideSize")
+  if (!is.null(shares)) {
+    w <- .arm_vector(shares, labels, "shares")
+    if (any(w <= 0) || abs(sum(w) - 1) > 1e-10)
+      stop("Armington expenditure shares must be positive and sum to one")
+    if (!.arm_scalar(insideSize) || insideSize <= 0)
+      stop("Supply positive insideSize (total buyer expenditure) with shares")
+    quantities <- insideSize * (w / sum(w)) / p
+  } else if (!is.null(insideSize)) {
+    stop("Use insideSize with shares, not quantities")
+  }
   q <- .arm_vector(quantities, labels, "quantities")
-  if (any(p <= 0 | q <= 0 | p * q <= 0) || !is.finite(sum(p * q)))
+  if (any(q <= 0 | p * q <= 0) || !is.finite(sum(p * q)))
     stop("prices and quantities must be positive with finite, positive expenditures")
-  e <- .arm_vector(supplyElasticity, labels, "supplyElasticity", infinite = TRUE)
-  if (any(e <= 0)) stop("supplyElasticity must be positive or Inf")
-  if (!.arm_scalar(substitution) || substitution <= 0)
-    stop("substitution must be positive and finite")
   if (!.arm_scalar(demandElasticity) || demandElasticity > 0)
     stop("demandElasticity must be a finite, nonpositive number")
   tau <- .trade_game_normalize_tariff(tariffPre, n, labels)
   cost <- p * (1 - tau)
   if (any(!is.finite(cost) | cost <= 0)) stop("Invalid producer prices")
   firms <- .trade_game_normalize_owner(owner, labels, labels, rep(TRUE, n))
+  calibration_data <- list(cost = cost, tariff = tau)
+  if (!is.null(margins) || !is.null(calibration)) {
+    if (!is.null(substitution) || demandElasticity != -1)
+      stop("Auxiliary CES calibration requires fixed spending and no supplied gamma")
+    if (!is.null(grossMargins))
+      stop("Auxiliary pricing requires independent supplyElasticity, not competitive grossMargins")
+    aux <- .arm_auxiliary(calibration, p, q, margins, owner, firms, tau)
+    substitution <- aux$gamma
+    calibration_data$auxiliary <- aux
+  }
+  if (!.arm_scalar(substitution) || substitution <= 0)
+    stop("Supply a positive finite substitution (gamma) or an explicit auxiliary calibration")
+  e <- .arm_supply(supplyElasticity, grossMargins, labels)
+  if (!is.null(grossMargins))
+    calibration_data$grossMargins <- .arm_vector(grossMargins, labels, "grossMargins", missing_ok = TRUE)
   ref <- list(price = p, quantity = q, weight = p * q / sum(p * q),
-              calibration = list(cost = cost, tariff = tau))
+              calibration = calibration_data)
   state <- list(price = p, quantity = q, tariff = tau, cost = cost,
                 owner = firms, quality = rep(1, n), active = rep(TRUE, n),
                 quota = rep(Inf, n), capacity = rep(Inf, n))
@@ -378,14 +419,8 @@ setMethod("checkEquilibrium", "TradeFit",
   function(object, level = c("basic", "full"), tolerance = 1e-6) {
     if (is(object@model, "TariffAIDS"))
       return(.tariff_aids_check(object@model, TRUE, level, tolerance))
-    if (!is(object@model, "Armington")) return(callNextMethod())
+    if (!is(object@model, "Armington") && !is(object@model, "TariffLogitALM") &&
+        !is(object@model, "TariffCESALM")) return(callNextMethod())
     rows <- checkEquilibrium(object@model, level, tolerance)
     rows[rows$stage == "pre", , drop = FALSE]
   })
-
-.trade_check_armington_inputs <- function(arguments) {
-  fields <- names(arguments)
-  if (is.null(fields) || anyNA(fields) || anyDuplicated(fields) ||
-      any(!fields %in% names(formals(.arm_calibrate))))
-    stop("Use the named inputs documented in ?armington")
-}

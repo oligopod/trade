@@ -213,14 +213,7 @@ calibrate <- function(demand, conduct = NULL, variant = "standard",
   )
   .trade_reject_post_arguments(arguments)
   if (spec$conduct == "armington") {
-    .trade_check_armington_inputs(arguments)
-    model <- do.call(.arm_calibrate, arguments)
-    fit <- .trade_fit(spec, model, arguments, list(), "calibrate",
-                      calibration_args = calibration_args)
-    fit@parameters <- list(substitution = model@substitution,
-                           supplyElasticity = model@supplyElasticity,
-                           demandElasticity = model@demandElasticity)
-    return(fit)
+    return(.arm_fit(spec, arguments, calibration_args = calibration_args))
   }
   if (identical(spec$demand, "blp")) {
     return(.trade_calibrate_blp(spec, arguments, calibration_args))
@@ -292,6 +285,10 @@ specify <- function(demand, conduct = NULL, prices, parameters,
     arguments
   )
   .trade_reject_post_arguments(arguments)
+  if (spec$conduct == "armington") {
+    inputs <- .arm_specification(prices, parameters, arguments)
+    return(.arm_fit(spec, inputs, specification_args = specification_args))
+  }
   if (identical(spec$demand, "blp")) {
     return(.trade_specify_blp(spec, prices, parameters, arguments,
                               specification_args))
@@ -321,6 +318,7 @@ specify <- function(demand, conduct = NULL, prices, parameters,
 }
 
 .trade_uses_ownership_matrix <- function(model) {
+  if (is(model, "TariffMonComLogit") || is(model, "TariffMonComCES")) return(FALSE)
   is(model, "TariffLogit") || is(model, "TariffCES") ||
     is(model, "TariffAIDS") || is(model, "TariffLogitCournotModels") ||
     is(model, "TariffBargainingLogit") || is(model, "TariffBargainingCES")
@@ -923,7 +921,7 @@ update.TradeFit <- function(object, ..., evaluate = TRUE) {
 #' or monopolistic competition recovers marginal costs from the new pricing
 #' conditions. Moving to Armington anchors each inverse supply schedule at
 #' the fitted quantity and producer price net of duty. Supply
-#' `supplyElasticity` for every source, even on the return trip. The other
+#' `supplyElasticity` as a scalar or source vector, even on the return trip. The other
 #' models discard these elasticities. The baseline alone cannot identify them.
 #'
 #' `respecify()` is an S4 generic owned by \pkg{antitrust}; this method

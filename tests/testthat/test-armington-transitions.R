@@ -51,7 +51,9 @@ test_that("conversions retain multiproduct ownership and reject incompatible inp
   for (conduct in c("moncom", "bertrand")) {
     f <- respecify(a, conduct = conduct)
     expect_error(respecify(f, conduct = "armington"), "supplyElasticity")
-    expect_error(respecify(f, conduct = "armington", supplyElasticity = 2),
+    common <- respecify(f, conduct = "armington", supplyElasticity = 2)
+    expect_equal(unname(getParms(common)$supplyElasticity), rep(2, 3))
+    expect_error(respecify(f, conduct = "armington", supplyElasticity = c(2, 3)),
                  "one value per source")
     expect_error(respecify(f, conduct = "armington", supplyElasticity = -1:-3), "positive")
     back <- respecify(f, conduct = "armington", supplyElasticity = 1:3)
@@ -88,4 +90,22 @@ test_that("a negative cost stationary point is not a valid CES Bertrand equilibr
                  tariffPre = c(0, .3, 0), owner = c("m", "m", "n"))
   expect_error(suppressWarnings(respecify(a, conduct = "bertrand")),
                "positive marginal costs")
+})
+
+test_that("promoted CES fits preserve purchases and margins use the target conduct", {
+  for (conduct in c("moncom", "bertrand")) {
+    f <- antitrust::calibrate("ces", conduct, prices = c(1, 2),
+      shares = c(.5, .5), margins = c(.25, .25), ownerPre = c("A", "B"),
+      insideSize = 100)
+    promoted <- suppressWarnings(as_trade_fit(f, route = "standard", tariffPre = c(0, .2)))
+    a <- respecify(promoted, conduct = "armington", supplyElasticity = c(2, 5))
+    expect_equal(getParms(a)$substitution, if (conduct == "moncom") 4 else 7,
+                 tolerance = 1e-5)
+    expect_equal(unname(calcQuantities(a)), c(50, 25))
+    expect_equal(unname(calcMC(a)), c(1, 1.6))
+    expect_equal(unname(calcMargins(a)), c(0, 0))
+    back <- respecify(a, conduct = conduct)
+    expect_equal(unname(calcQuantities(back)), c(50, 25))
+    expect_equal(unname(calcMargins(back)), c(.25, .25), tolerance = 1e-5)
+  }
 })

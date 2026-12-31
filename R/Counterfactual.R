@@ -124,8 +124,8 @@ antitrust::combine_counterfactuals
 ## Every trade tariff/quota class that wraps a Logit/CES-family antitrust
 ## demand system has been calibrated and quality-shocked directly to
 ## confirm the post-shock FOC residual is at machine precision: bare
-## Logit/CES moncom (TariffMonComLogit/CES), LogitALM/CESALM-descended
-## tariff Bertrand (TariffLogit/CES), Logit(ALM)Cournot-descended tariff
+## Logit/CES moncom (TariffMonComLogit/CES), standard and ALM
+## tariff Bertrand (Logit/CES), Logit(ALM)Cournot-descended tariff
 ## Cournot (TariffLogitCournot/ALM), second-score auction
 ## (Tariff2ndLogit), bargaining (TariffBargainingLogit/CES), and
 ## LogitCap-descended quota (QuotaLogit). Trade has no nested-demand
@@ -133,7 +133,7 @@ antitrust::combine_counterfactuals
 ## simply does not arise here.
 .quality_supported_trade_classes <- c(
     "TariffMonComLogit", "TariffMonComCES",
-    "TariffLogit", "TariffCES",
+    "TariffLogit", "TariffCES", "TariffLogitALM", "TariffCESALM",
     "TariffLogitCournot", "TariffLogitCournotALM",
     "Tariff2ndLogit",
     "TariffBargainingLogit", "TariffBargainingCES",

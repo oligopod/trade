@@ -44,43 +44,104 @@ quantities. It additionally assumes price-taking sellers when interpreting
 inverse supply as marginal cost.
 }
 \usage{
-armington(prices, quantities, substitution, supplyElasticity,
-          demandElasticity = -1, tariffPre = NULL, labels = NULL,
-          owner = NULL)
+armington(prices, quantities = NULL, substitution = NULL,
+          supplyElasticity = NULL, demandElasticity = -1,
+          tariffPre = NULL, labels = NULL, owner = NULL,
+          shares = NULL, insideSize = NULL, grossMargins = NULL,
+          margins = NULL, calibration = NULL, gamma = NULL,
+          ownerPre = NULL)
 }
 \arguments{
 \item{prices}{Positive observed buyer prices, including any duty.}
-\item{quantities}{Positive observed quantities, one per source.}
-\item{substitution}{Positive elasticity of substitution across sources.
-One gives Cobb-Douglas demand.}
-\item{supplyElasticity}{Positive supply elasticities, one per source.
-Use \code{Inf} for a fixed producer price in an unconstrained market.}
+\item{quantities}{Positive quantities by source. Alternatively supply
+\code{shares} and \code{insideSize}.}
+\item{shares}{Positive shares of buyer expenditure summing to one.
+All expenditure goes to the modeled sources.}
+\item{insideSize}{Total buyer expenditure including duties. Together
+with shares and buyer prices this determines quantities.}
+\item{substitution, gamma}{Positive CES elasticity of substitution.
+Use either name. One gives Cobb-Douglas demand. Omit when recovering
+the elasticity from \code{margins} under an explicit pricing assumption.}
+\item{supplyElasticity}{A positive value per source or one unnamed
+value for all sources. Use \code{Inf} for a fixed producer price with
+no binding limit. Use \code{NA} where \code{grossMargins} determines supply.}
+\item{grossMargins}{Producer revenue less variable cost, divided by
+producer revenue net of duty. Exclude fixed costs. Supply one fraction
+in \eqn{[0,1)} per source or \code{NA} where supply elasticity is known.}
+\item{margins}{Margins over marginal cost as a fraction of the producer
+price net of duty. Used only for auxiliary CES demand calibration.
+Supply a vector of fractions strictly between zero and one, with
+\code{NA} for missing values.}
+\item{calibration}{Either \code{"moncom"} or \code{"bertrand"} when
+using \code{margins}. Omit when supplying the substitution elasticity.}
 \item{demandElasticity}{Nonpositive price elasticity of aggregate quantity.
 The default of -1 fixes total spending. Zero fixes aggregate quantity.}
 \item{tariffPre}{Tariff fractions of buyer prices, initially zero.
 Convert statutory rates once using \code{\link{tariff_rate}}.}
-\item{labels}{Unique source names. Defaults to the names of \code{prices}
-or \code{Source1}, \code{Source2}, etc. Named vectors align by source.}
-\item{owner}{Firm identifiers. Each source starts with its own owner by default.}
+\item{labels}{Unique source names. Defaults to names on prices, then
+on purchases, then \code{Source1}, \code{Source2}, etc. Named vectors
+align by source.}
+\item{owner, ownerPre}{Firm identifiers. Use either name. Each source
+starts with its own owner by default. Bertrand calibration requires
+an explicit owner for every source and at least two owners.}
 }
 \value{
 A \code{TradeFit} as returned by \code{calibrate("ces", "armington", ...)}.
 \code{simulate()} returns an \code{Armington} equilibrium for one step or
 a \code{CounterfactualPath} for successive changes. Use \code{update()}
-to recalibrate. The elasticities must be supplied independently of any
-observed margins.
+to repeat a calibration with revised inputs.
+}
+\section{What can the data identify?}{
+Buyer prices and expenditure shares identify relative CES weights for
+a given substitution elasticity. If total spending is \eqn{E_0}, then
+\eqn{q_{i0}=E_0 w_i/p_{i0}}. These purchases alone identify neither
+demand nor supply elasticities.
+
+\strong{Recovering supply.} Supply \code{gamma} and either an elasticity
+or a gross margin for each source. Assume price-taking sellers, no
+binding baseline limits and constant-elasticity marginal cost down to
+zero output. Integrating inverse supply then gives average variable
+cost \eqn{AVC_i = r_i \epsilon_i/(1+\epsilon_i)}, where \eqn{r_i}
+is the producer price. Thus a producer gross margin
+\eqn{g_i = (r_i-AVC_i)/r_i} implies
+\deqn{\epsilon_i = (1-g_i)/g_i.}{epsilon_i = (1-g_i)/g_i.}
+A zero gross margin gives perfectly elastic supply. Use external
+elasticities when costs include fixed overhead or the supply response
+reflects reallocating shipments across destinations.
+
+\strong{Recovering demand.} Supply \code{supplyElasticity} independently.
+With fixed spending, \code{calibration} selects the CES pricing model
+that \code{\link[antitrust]{calibrate}} uses to infer \code{gamma}
+from \code{margins}. With one product per firm the marginal-cost margin
+equals \eqn{1/\gamma} under monopolistic competition and
+\eqn{1/[\gamma-(\gamma-1)w_i]} under Bertrand. The Bertrand calibration
+also handles multiproduct ownership and duties. Armington keeps the
+fitted demand and anchors supply at observed net prices. It does not
+carry over strategic markups. These margins cannot simultaneously
+identify competitive supply elasticities.
+
+\strong{Supplied parameters.} Use \code{\link{specify}} with
+\code{parameters = list(gamma = ..., meanval = ..., supplyElasticity = ...)}.
+The positive CES weights imply expenditure shares proportional to
+\eqn{v_i p_{i0}^{1-\gamma}}, where \eqn{v_i} is \code{meanval}.
+With these weights \code{insideSize} defaults to one unit of spending.
+Alternatively omit \code{meanval} and provide observed quantities or
+shares and expenditure. Omit \code{alpha} or set it to zero.
+Supply \code{supplyElasticity} and optional \code{demandElasticity}
+in the parameter list or as named arguments. The baseline always uses
+the supplied prices. A specification uses no margin estimates.
 }
 \section{Changing the pricing assumption}{
 Use \code{respecify(fit, conduct = "moncom")} or
 \code{respecify(fit, conduct = "bertrand")} to hold fitted purchases
 fixed and recover costs under another pricing rule. To switch back,
-provide a supply elasticity for each source. See
+provide a common supply elasticity or one for each source. See
 \code{\link{respecify}} for the conditions and a worked example.
 }
 \details{
 A tariff changes the price buyers pay relative to the price sellers
 receive. To predict prices and quantities, \code{armington()} clears
-each market using the supplied elasticities. A single observation per
+each market using the fitted elasticities. A single price and quantity per
 source fixes a point on each schedule but cannot identify its slope.
 The model has its own class within the \code{TradeFit} workflow because
 \code{CES} and \code{MonComCES} use firm pricing conditions to infer markups.
@@ -137,16 +198,18 @@ selects the outcome.
 
 \describe{
 \item{Parameters}{\code{getParms(object, digits = 10, pre = TRUE)} reports
-the supplied elasticities, active CES weights including quality changes,
+the elasticities, active CES weights including quality changes,
 and inverse supply values (\code{mc}). Weights use the original expenditure scale.
 \code{calcSlopes(object)} returns a copy with reference spending weights
 recomputed from reference prices and quantities. It keeps the supplied
 elasticities and does not change a policy or solve a new equilibrium.}
 \item{Fit}{\code{calcDiagnostics(object)} reports 100 times one minus
 observed divided by fitted prices, spending shares and quantities for
-the original calibration. Exact fit follows by construction. Margins
-and market elasticity have no independent targets and entrants have no
-original observations, so these comparisons are missing. Use
+the original calibration. These match by construction. Where applicable,
+\code{Gross margin (pp)} or \code{Auxiliary margin (pp)} gives fitted
+minus observed margins in percentage points. The ordinary \code{Margins}
+column remains missing because Armington has no observed marginal-cost
+markup target. Entrants have no original observations. Use
 \code{checkEquilibrium()} to check clearing and scarcity rents after a
 policy change. Recalibrate saved models from before 0.9.1.9015 to use
 \code{calcDiagnostics()}.}
@@ -231,6 +294,19 @@ Use \code{\link{tariff_accounts}} to select particular sources or owners.
 \insertRef{Armington1969}{trade}
 }
 \examples{
+# The same expenditure shares and two distinct sources of information.
+spec <- model_spec("ces", "armington")
+cost_fit <- calibrate_model(spec, prices = c(1, 2), shares = c(.5, .5),
+  insideSize = 100, gamma = 4, grossMargins = c(.25, .20))
+getParms(cost_fit)$supplyElasticity
+demand_fit <- calibrate_model(spec, prices = c(1, 2), shares = c(.5, .5),
+  insideSize = 100, margins = c(.25, .25), calibration = "moncom",
+  supplyElasticity = c(3, 4))
+getParms(demand_fit)$substitution
+given <- specify_model(spec, prices = c(1, 2), insideSize = 100,
+  parameters = list(gamma = 4, meanval = c(1, 8), supplyElasticity = c(3, 4)))
+calcQuantities(given)
+
 x <- subset(section232, metal == "Steel")
 fit <- armington(c(1, 1.25, 1),
   c(x$domestic, x$imports * x$covered, x$imports * (1 - x$covered)),

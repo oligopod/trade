@@ -918,7 +918,7 @@ synthetic_market <- function(
                 fit, design, mode, markup, policy, policy_pre,
                 parameter_truth = list(), foc_diagnostics = recovered))
         }
-        ## TariffLogit is an ALM descendant in trade and its legacy calibrator
+        ## The quantity-based TariffLogitALM calibrator
         ## identifies both alpha and a passive outside share. The synthetic
         ## reference product is active instead, so recover alpha from the full
         ## active-product FOC system and then use trade's supplied-parameter
