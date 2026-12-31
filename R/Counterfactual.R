@@ -21,19 +21,20 @@
 #'   named update for selected active products. Legacy trade fits do not
 #'   support ownership changes.
 #' @param costs Proportional cost changes for supported models. Name products to update a subset. A value of -0.1 reduces cost by ten percent.
-#' @param exit Products to remove, or a logical active-product vector.
-#' @param capacity For Armington, a vector of positive quantity limits. Use Inf for no limit.
+#' @param exit Product indices or labels to remove, or a logical active-product vector. In plant Cournot, exit removes a product from every plant through subsequent steps. Log-linear inverse demand requires positive output for every product.
+#' @param capacity Positive quantity limits by source for Armington or nonnegative limits by plant for plant Cournot. Zero shuts down a plant. Use Inf for no limit.
 #' @param tariff Post-policy tariff fractions of the buyer price. For example,
 #'   `tariff = 0.10` corresponds to a statutory duty of `0.10 / 0.90`
 #'   (about 11.11%). Supply either `tariff` or `duty`. Use zero for
 #'   duty-free entries.
 #' @param quota A post-counterfactual quota vector.
-#' @param bargaining Bargaining-parameter changes, unsupported unless registered.
+#' @param bargaining For bargaining models, one post-policy bargaining power per product. Values must lie between zero and one, with one excluded in BLP.
 #' @param leader Post-change leader firm IDs for Stackelberg models. Supply the new IDs when ownership changes.
-#' @param products Product-structure changes, unsupported unless registered.
+#' @param products For plant Cournot, a logical matrix of plants by products. FALSE suspends production at that plant. TRUE cannot restore an exited product.
 #' @param quality A named numeric vector of proportional attractiveness
 #' changes keyed by product label. Logit adds `log1p(quality)` to the
-#' utility; CES multiplies its positive mean-value weight by `1 + quality`.
+#' utility. BLP scales this shift by the within-nest parameter except in
+#' second-score auctions. CES multiplies its positive mean-value weight by `1 + quality`.
 #' Verified for every registered trade model whose legacy class wraps a
 #' Logit/CES-family
 #'   antitrust demand system (moncom, tariff Bertrand/Cournot, second-score
@@ -135,7 +136,8 @@ antitrust::combine_counterfactuals
     "TariffLogitCournot", "TariffLogitCournotALM",
     "Tariff2ndLogit",
     "TariffBargainingLogit", "TariffBargainingCES",
-    "QuotaLogit"
+    "TariffLogitBLP", "TariffCournotBLP", "TariffAuction2ndBLP",
+    "TariffBargainingBLP", "QuotaLogit"
 )
 
 .validate_counterfactual_step <- function(step, spec) {
@@ -200,15 +202,20 @@ antitrust::combine_counterfactuals
         stop("'quality' values must be finite and greater than -1")
     }
     meanval <- model@slopes$meanval
+    # Standard paths compare against the fitted market, even on resume.
+    if (is.null(attr(model, "antitrust_meanval_pre", exact = TRUE)))
+        attr(model, "antitrust_meanval_pre") <- meanval
     idx <- match(names(quality), labels)
     if (methods::is(model, "CES")) {
         ## CES mean values are positive demand weights, so retain the
         ## multiplicative proportional convention.
         meanval[idx] <- meanval[idx] * (1 + quality)
     } else if (methods::is(model, "Logit")) {
-        ## Logit mean values are utilities: a proportional choice-weight
-        ## shock is an additive log(1 + quality) shift.
-        meanval[idx] <- meanval[idx] + log1p(quality)
+        # BLP within-nest weights are exp(utility / sigmaNest).
+        # Second-score auctions use the unscaled allocation index.
+        scale <- if (is(model, "LogitBLP") || is(model, "TariffBargainingBLP"))
+            model@slopes$sigmaNest %||% 1 else 1
+        meanval[idx] <- meanval[idx] + scale * log1p(quality)
     } else {
         stop("'quality' is unsupported for this trade demand model")
     }

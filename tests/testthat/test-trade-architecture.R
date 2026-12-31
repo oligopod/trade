@@ -99,6 +99,18 @@ test_that("TariffAIDS lifecycle simulation matches the legacy economic oracle", 
     tolerance = 1e-7
   )
   expect_gt(max(abs(lifecycle@pricePost - lifecycle@pricePre)), .1)
+  baseline <- checkEquilibrium(fit)
+  expect_true(all(baseline$stage == "pre" & baseline$status == "pass"))
+  rows <- checkEquilibrium(lifecycle, level = "full")
+  expect_equal(sum(rows$check == "budget_share_foc"), 8)
+  expect_true(all(rows$status == "pass"))
+  stale <- lifecycle
+  stale@pricePost[1] <- stale@pricePost[1] * 1.1
+  rows <- checkEquilibrium(stale)
+  expect_true(any(rows$stage == "post" & rows$status == "fail" &
+                  rows$check == "budget_share_foc"))
+  expect_true(any(rows$stage == "post" & rows$status == "fail" &
+                  rows$check == "price_ratio"))
 
   unchanged <- simulate(fit, tariffPost = tariff_pre)
   expect_equal(unname(unchanged@priceDelta), rep(0, 4), tolerance = 1e-7)

@@ -367,6 +367,54 @@ specify <- function(demand, conduct = NULL, prices, parameters,
   model
 }
 
+
+.tariff_aids_check <- function(object, pre, level, tolerance) {
+  match.arg(level, c("basic", "full"))
+  if (!is.numeric(tolerance) || length(tolerance) != 1L ||
+      !is.finite(tolerance) || tolerance <= 0) stop("Invalid tolerance")
+  n <- length(object@shares)
+  active <- if (pre) rep(TRUE, n) else object@subset
+  owner <- if (pre) object@ownerPre else object@ownerPost
+  keep <- 1 - (if (pre) object@tariffPre else object@tariffPost)
+  delta <- if (pre) numeric(n) else object@priceDelta
+  price <- if (pre) object@pricePre else object@pricePost
+  cost <- if (pre) object@mcPre else object@mcPost
+  observed <- is.finite(object@prices)
+  s <- object@shares + drop(object@slopes %*% log1p(delta))
+  margin <- calcMargins(object, pre)
+  margin[observed] <- 1 - cost[observed] / price[observed]
+
+  # Multiply each price derivative by own price and divide by market
+  # spending. This form avoids dividing by a withdrawn good's zero share.
+  derivative <- t(object@slopes) + tcrossprod(s) * (object@mktElast + 1) -
+    diag(s, n, n)
+  residual <- diag(owner) * s * keep + drop((owner * derivative) %*% (keep * margin))
+  residual[!active] <- s[!active]
+  row <- function(check, value, product = object@labels) {
+    data.frame(stage = if (pre) "pre" else "post", check, product,
+               value = abs(value), tolerance,
+               status = ifelse(is.finite(value) & abs(value) <= tolerance, "pass", "fail"),
+               message = "", row.names = NULL)
+  }
+  checks <- row(ifelse(active, "budget_share_foc", "exit_share"), residual)
+  checks <- rbind(checks, row("share_feasibility", pmin(s, 0)),
+                  row("adding_up", sum(s) - 1, NA_character_))
+  if (any(observed)) {
+    gap <- price[observed] / object@prices[observed] - (1 + delta[observed])
+    checks <- rbind(checks, row("price_ratio", gap, object@labels[observed]))
+  }
+  checks
+}
+
+#' @rdname trade-model-registry
+#' @export
+setMethod("checkEquilibrium", "TariffAIDS",
+  function(object, level = c("basic", "full"), tolerance = 1e-6) {
+    level <- match.arg(level)
+    rbind(.tariff_aids_check(object, TRUE, level, tolerance),
+          .tariff_aids_check(object, FALSE, level, tolerance))
+  })
+
 .trade_recalculate_quota <- function(fit, quotaPost, subset, priceStart,
                                      isMax, arguments) {
   model <- fit@model
@@ -398,11 +446,22 @@ specify <- function(demand, conduct = NULL, prices, parameters,
   model@subset <- subset
 
   if (!is.null(arguments$capacitiesPost)) {
-    model@capacitiesPost <- arguments$capacitiesPost
+    cap <- arguments$capacitiesPost
+    if (!is.numeric(cap) || !is.null(dim(cap)) || length(cap) != dims[1L] ||
+        anyNA(cap) || any(cap < 0))
+      stop("'capacitiesPost' must give one nonnegative capacity per plant")
+    model@capacitiesPost <- cap
   }
   if (!is.null(arguments$productsPost)) {
-    model@productsPost <- arguments$productsPost
+    mask <- arguments$productsPost
+    if (!is.logical(mask) || !identical(dim(mask), dims) || anyNA(mask))
+      stop("'productsPost' must be a logical plant-by-product matrix without missing values")
+    model@productsPost <- mask
   }
+  # A product exit applies at every plant, even if a later step replaces
+  # the plant schedule. Resolve the feasible set before the unchanged-policy
+  # shortcut so an exit alone cannot copy the original equilibrium.
+  if (any(!subset)) model@productsPost[, !subset] <- FALSE
   if (!is.null(arguments$quantityStart)) {
     model@quantityStart <- arguments$quantityStart
   }
@@ -440,14 +499,28 @@ specify <- function(demand, conduct = NULL, prices, parameters,
   step_fit <- fit
   step_fit@model <- model
 
-  n <- length(model@shares)
+  # Plant models store one share per cell, but one price per product.
+  plant <- is(model, "TariffCournot")
+  n <- if (plant) ncol(model@productsPre) else length(model@shares)
+  labels <- if (plant) model@labels[[2L]] else .trade_slot(model, "labels")
+  if (!is.null(bargpowerPost)) {
+    if (!is.numeric(bargpowerPost) || !is.null(dim(bargpowerPost)) ||
+        length(bargpowerPost) != n || any(!is.finite(bargpowerPost)) ||
+        any(bargpowerPost < 0 | bargpowerPost > 1))
+      stop("'bargpowerPost' requires one bargaining power in [0, 1] per product")
+    if (spec$demand == "blp" && any(bargpowerPost == 1))
+      stop("BLP bargaining power must be strictly below one")
+  }
   current_subset <- .trade_slot(model, "subset", rep(TRUE, n))
   if (length(current_subset) != n) current_subset <- rep(TRUE, n)
   if (!is.null(exit)) {
-    subset <- current_subset & .counterfactual_subset(exit, n, .trade_slot(model, "labels"))
+    if (!is.null(dim(exit))) stop("'exit' must be a product vector")
+    if (plant && is.character(exit) && anyDuplicated(labels))
+      stop("Use product indices for duplicate plant-model product labels")
+    subset <- current_subset & .counterfactual_subset(exit, n, labels)
   }
   if (is.null(subset)) subset <- current_subset
-  if (!is.logical(subset) || length(subset) != n || !any(subset)) {
+  if (!is.logical(subset) || !is.null(dim(subset)) || length(subset) != n || anyNA(subset) || !any(subset)) {
     stop("'subset' must be a logical vector the same length as the fitted products with at least one TRUE value")
   }
 
@@ -487,8 +560,9 @@ specify <- function(demand, conduct = NULL, prices, parameters,
   for (i in seq_along(steps)) {
     step <- steps[[i]]
     changes <- step@changes
+    # Resume passes new steps directly, bypassing the original fit validator.
+    .validate_counterfactual_step(step, fit@spec)
     if (is(state, "Armington")) {
-      .validate_counterfactual_step(step, fit@spec)
       if (!identical(isMax, FALSE)) stop("Armington does not use isMax")
       state <- .arm_step(state, changes)
       results[[i]] <- state
@@ -497,10 +571,12 @@ specify <- function(demand, conduct = NULL, prices, parameters,
     if (!is.null(changes$quality)) state <- .apply_quality(state, changes$quality)
     step_arguments <- arguments
     if (!is.null(changes$products)) step_arguments$productsPost <- changes$products
+    if (!is.null(changes$capacity)) step_arguments$capacitiesPost <- changes$capacity
     result <- .trade_simulate_step(
       fit, state,
       tariffPost = changes$tariff, quotaPost = changes$quota,
-      exit = changes$exit, isMax = isMax, arguments = step_arguments
+      exit = changes$exit, bargpowerPost = changes$bargaining,
+      isMax = isMax, arguments = step_arguments
     )
     results[[i]] <- result
     state <- result

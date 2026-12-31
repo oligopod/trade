@@ -237,8 +237,10 @@ setMethod(
     nplants <- nrow(productMask)
     nprods <- ncol(productMask)
     linearDemand <- rep(object@demand, length.out = nprods) == "linear"
-    available <- which(as.vector(productMask) &
-                         rep(cap > 0, times = nprods))
+    feasible <- productMask & (cap > 0)
+    if (any(!linearDemand & colSums(feasible) == 0L))
+      stop("Log-linear inverse demand requires positive market output for every product")
+    available <- which(feasible)
     if (!length(available)) {
       quantEst <- matrix(0, nrow=nplants, ncol=nprods,
                          dimnames=object@labels)

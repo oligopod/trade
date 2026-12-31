@@ -1,3 +1,23 @@
+# trade 0.9.1.9019
+
+- BLP bargaining excludes withdrawn products from the payment equations.
+  Bargaining fits accept a vector of bargaining powers in policy steps.
+  Differentiated input comparisons report buyer surplus with the correct
+  sign and distinguish input prices from output prices.
+
+- Tariff AIDS now reports budget-share stationarity and price consistency
+  checks for calibrated models, solved scenarios and paths.
+
+- All four tariff BLP models support product and market comparisons and
+  named quality shocks. Standard paths retain original demand for baseline
+  comparisons. Auction and bargaining BLP welfare is unavailable when the
+  installed antitrust version would apply a scalar Logit method.
+
+- Cournot product exit now removes output at every plant, including on
+  resumed paths. Plant-specific product masks and capacity limits can be
+  set with counterfactual(). Log-linear demand rejects product shutdown
+  because inverse demand is undefined at zero output.
+
 # trade 0.9.1.9018
 
 - Monopolistic competition determines the inside share from market totals.

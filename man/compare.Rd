@@ -13,6 +13,10 @@
 \alias{comparison_data,TariffLogitCournot-method}
 \alias{comparison_data,TariffCES-method}
 \alias{comparison_data,TariffLogit-method}
+\alias{comparison_data,TariffLogitBLP-method}
+\alias{comparison_data,TariffCournotBLP-method}
+\alias{comparison_data,TariffAuction2ndBLP-method}
+\alias{comparison_data,TariffBargainingBLP-method}
 \alias{comparison_data,TariffGameFit-method}
 \title{Compare solved predictions}
 \description{Use \code{\link[antitrust]{compare}} for side-by-side final predictions
@@ -36,8 +40,14 @@ or changes from the preceding step. Auto selects final for multiple objects and 
 }
 \details{Use solved TariffGameFit objects or direct Logit, CES, AIDS and
 homogeneous policy results, including Logit second-score auctions and
-Logit and CES bargaining. Profit is net of tariffs. Government revenue is
+Logit and CES bargaining. Direct tariff BLP comparisons cover Bertrand,
+Cournot, second-score auctions and bargaining. For auctions and bargaining,
+consumer welfare is missing if the installed antitrust package supplies
+only a scalar Logit welfare method. Profit is net of tariffs. Government revenue is
 the importing government transfer and welfare is minus monetary compensation.
+For differentiated input markets, profit is the buyer's marginal value less
+the retained payment, times quantity. Input prices have their own unit.
+Consumer welfare is unavailable for these input-market comparisons.
 
 In second-score auctions, the price is conditional on winning and the
 quantity is the winning probability times the number of auctions.

@@ -212,6 +212,9 @@ NULL
       list(object = model, pre = FALSE, isMax = isMax),
       arguments
     )
+    # The bargaining solver chooses its unknowns from its subset argument.
+    # Leaving the default in place adds missing margins for exited products.
+    if (fit@spec$conduct == "bargaining") price_arguments$subset <- subset
     model@pricePost <- do.call(calcPrices, price_arguments)
   }
   model
