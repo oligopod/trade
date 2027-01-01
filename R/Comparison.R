@@ -9,9 +9,16 @@ setMethod("comparison_data", "TariffGameFit", function(object, request) {
     state <- function(pre) {
         a <- tariff_accounts(object, pre = pre)
         s <- object@tariff_state
-        antitrust::comparison_state(a$product, a$price, a$q, a$producer_profit,
+        out <- antitrust::comparison_state(a$product, a$price, a$q, a$producer_profit,
             a$government_revenue, active = if (pre) s$subsetPre else s$subsetPost,
             margin = a$net_margin)
+        if (isTRUE(request$transition)) {
+            out$firm <- a$firm
+            out$core <- a$firm %in% (if (pre) s$corePre else s$corePost)
+            out$retention <- if (pre) s$retentionPre else s$retentionPost
+            out$effective_cost <- a$effective_cost
+        }
+        out
     }
     welfare <- if (request$market && "consumer_welfare" %in% request$outcomes)
         tariff_welfare(object)$monetary_consumer_change

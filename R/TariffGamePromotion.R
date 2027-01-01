@@ -17,7 +17,10 @@ NULL
     }
   }
   if (.trade_has_slot(out, "mcDelta")) out@mcDelta <- rep(0, n)
-  if (.trade_has_slot(out, "subset")) out@subset <- rep(TRUE, n)
+  if (.trade_has_slot(out, "subset")) {
+    mask <- attr(model, "antitrust_subset_pre", exact = TRUE)
+    out@subset <- if (is.null(mask)) rep(TRUE, n) else mask
+  }
   out
 }
 
@@ -122,6 +125,7 @@ NULL
   }
   stats::setNames(cpre, labels) -> cpre
   stats::setNames(kappa, labels) -> kappa
+  active <- .trade_slot(source_model, "subset", rep(TRUE, n))
   list(
     tariff_convention = "consumer_price_fraction",
     tariffPre = tariff,
@@ -144,8 +148,8 @@ NULL
     leadersPost = roles$leaders,
     corePre = roles$core,
     corePost = roles$core,
-    subsetPre = rep(TRUE, n),
-    subsetPost = rep(TRUE, n),
+    subsetPre = active,
+    subsetPost = active,
     labels = labels,
     source_fit = source_fit,
     source_model = source_model,
@@ -204,6 +208,10 @@ NULL
   n <- .trade_game_n(model)
   labels <- .trade_game_labels(model, n)
   tau <- .trade_game_normalize_tariff(arguments$tariffPre, n, labels)
+  if (is.null(arguments$tariffPre) && (identical(class(model)[[1L]], "Logit") ||
+      identical(class(model)[[1L]], "CoreFringeLogit")) &&
+      any(abs(antitrust::getRetention(model, TRUE) - 1) > 1e-12))
+    stop("Existing seller retention is not neutral. Supply explicit tariffPre and cost and margin bases.")
   if (methods::is(model, "Auction2ndLogit") ||
       methods::is(model, "Auction2ndBLP")) {
     .trade_game_uniform_tariff(tau, .trade_game_owner(model), "auction baseline")
@@ -248,6 +256,12 @@ NULL
   }
   source_fit <- if (native) NULL else object
   if (!is.null(source_fit)) source_fit@model <- source_model
+  if (!native && identical(class(model)[[1L]], "Logit")) {
+    ids <- .trade_game_owner(model, recorded = source_fit@observed$ownerPre)
+    attr(source_model, "antitrust_owner_pre") <- ids
+    attr(source_model, "antitrust_owner_post") <- ids
+    source_fit@model <- source_model
+  }
   state <- .trade_game_state(model, tau, kappa, source_model, source_fit, spec)
   state$entrant_tariff <- entrant_tariff
   wrapped_model <- source_model
@@ -271,7 +285,17 @@ setMethod("as_trade_fit", "StackelbergCES", function(object, policy = "tariff", 
 
 #' @rdname as_trade_fit
 #' @export
-setMethod("as_trade_fit", "CoreFringeLogit", function(object, policy = "tariff", ...) {
+setMethod("as_trade_fit", "CoreFringeLogit", function(object, policy = "tariff", pre = TRUE, ...) {
+  if (!is.logical(pre) || length(pre) != 1L || is.na(pre)) stop("'pre' must be TRUE or FALSE")
+  if (identical(object@conduct, "bertrand") && isTRUE(object@output)) {
+    if (missing(pre) && (!identical(object@firmOwnerPre, object@firmOwnerPost) ||
+        !setequal(object@corePre, object@corePost) ||
+        !isTRUE(all.equal(object@pricePre, object@pricePost, check.attributes = FALSE)) ||
+        !isTRUE(all.equal(object@mcPre, object@mcPost, check.attributes = FALSE)) ||
+        !identical(antitrust::getRetention(object, TRUE), antitrust::getRetention(object, FALSE))))
+      stop("Choose pre = TRUE or pre = FALSE for a role game with different equilibria")
+    object <- antitrust::restore_market(object, if (!pre) object)
+  } else if (!pre) stop("Post-state promotion requires output CoreFringeLogit Bertrand")
   .trade_route(object, policy, list(...), native = TRUE)
 })
 

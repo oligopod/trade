@@ -79,7 +79,10 @@ NULL
 .trade_game_simulate <- function(object, tariffPost = NULL, quotaPost = NULL,
                                  ownerPost = NULL, leadersPost = NULL,
                                  corePost = NULL, mcDelta = NULL, subset = NULL,
-                                 priceStart = NULL, ...) {
+                                 priceStart = NULL, return_path = FALSE, ...) {
+  if (!is.logical(return_path) || length(return_path) != 1L || is.na(return_path)) {
+    .trade_game_error("trade_tariff_invalid_simulation", "return_path must be TRUE or FALSE")
+  }
   if (!is.null(quotaPost)) {
     .trade_game_error("trade_tariff_unsupported_policy",
                       "TariffGameFit does not support quotaPost")
@@ -89,11 +92,22 @@ NULL
     .trade_game_error("trade_tariff_invalid_simulation",
                       paste("unsupported simulation argument(s):", paste(names(extra), collapse = ", ")))
   }
+  prefix <- object@diagnostics$history_prefix
+  if (!is.null(prefix)) {
+    object@diagnostics$history_prefix <- NULL
+    return_path <- TRUE
+  }
+  if (return_path && (!methods::is(tariffPost, "Counterfactual") ||
+                      !.trade_history_supported(object)))
+    stop("Recording requires a Counterfactual and a supported Logit Bertrand tariff game")
   if (methods::is(tariffPost, "Counterfactual")) {
+    if ((return_path || length(tariffPost@steps) > 1L) && .trade_history_supported(object) &&
+        !identical(object@diagnostics$route, "tariff_reuse_promote"))
+      object <- antitrust::restore_market(object, object)
     validate_counterfactual(object, tariffPost)
     environment_change <- any(vapply(tariffPost@steps, function(x)
       any(c("entry", "quality", "combine") %in% names(x@changes)), logical(1)))
-    if (length(tariffPost@steps) > 1L || environment_change) {
+    if (length(tariffPost@steps) > 1L || environment_change || return_path) {
       supplied <- c(if (!is.null(ownerPost)) "ownerPost",
                     if (!is.null(leadersPost)) "leadersPost",
                     if (!is.null(corePost)) "corePost",
@@ -104,7 +118,15 @@ NULL
         .trade_game_error("trade_tariff_invalid_simulation",
           paste("cannot combine a Counterfactual with:", paste(supplied, collapse = ", ")))
       }
-      return(.trade_game_path(object, tariffPost))
+      if (length(tariffPost@steps) > 1L || environment_change ||
+          !is.null(tariffPost@steps[[1L]]@changes$exit)) {
+        results <- .trade_game_steps(object, tariffPost@steps)
+        if (!return_path && length(results) == 1L) return(results[[1L]])
+        return(.trade_game_path(object, tariffPost, results, prefix))
+      }
+      # A fresh baseline needs no extra market advancement. Record the
+      # ordinary one-step solve below with the same economic inputs.
+      proposal <- tariffPost
     }
   }
   cf <- .trade_game_unpack_counterfactual(tariffPost)
@@ -160,6 +182,10 @@ NULL
       retentionPre = state$retentionPre, retentionPost = rpost)
   }
 
+  if (!native_fit && identical(class(result_model)[[1L]], "Logit")) {
+    attr(result_model, "antitrust_owner_pre") <- as.character(state$ownerPre)
+    attr(result_model, "antitrust_owner_post") <- as.character(owner)
+  }
   result_state <- state
   result_state$tariffPost <- tau
   result_state$retentionPost <- rpost
@@ -175,9 +201,10 @@ NULL
   result_state$mcDeltaEffective <- delta_effective
   result_state$promotion_solves <- 0L
   result_state$environment_changed <- FALSE
-  .trade_game_new_fit(object, result_model, result_state, object@spec,
+  result <- .trade_game_new_fit(object, result_model, result_state, object@spec,
                       route = if (unchanged) "tariff_reuse_unchanged" else "tariff_reuse_simulate",
                       source_fit = object@source_fit)
+  if (return_path) .trade_game_path(object, proposal, list(result), prefix) else result
 }
 
 #' @rdname trade-architecture
@@ -186,11 +213,11 @@ setMethod("simulate", "TariffGameFit", function(object, tariffPost = NULL,
                                                    quotaPost = NULL, ownerPost = NULL,
                                                    leadersPost = NULL, corePost = NULL,
                                                    mcDelta = NULL, subset = NULL,
-                                                   priceStart = NULL, ...) {
+                                                   priceStart = NULL, return_path = FALSE, ...) {
   .trade_game_simulate(object, tariffPost = tariffPost, quotaPost = quotaPost,
                        ownerPost = ownerPost, leadersPost = leadersPost,
                        corePost = corePost, mcDelta = mcDelta, subset = subset,
-                       priceStart = priceStart, ...)
+                       priceStart = priceStart, return_path = return_path, ...)
 })
 
 #' @rdname trade-architecture

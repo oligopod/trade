@@ -411,3 +411,85 @@ test_that("combination uses physical costs and applies the replacement tariff on
   expect_equal(unname(z@tariff_state$cPost["Combined"]), unname(mc))
   expect_equal(unname(z@tariff_state$tariffPost["Combined"]), .17)
 })
+
+test_that("A: promotion after an exit cannot revive the product or rename the merging owner", {
+  source <- .path_source()
+  event <- counterfactual(exit = "d", ownership = c(c = "A"), label = "Deal")
+  original <- simulate(source, event, return_path = TRUE)
+  promoted <- as_trade_fit(original)
+  duty <- counterfactual(duty = c(d = 0, b = .15, c = .03, a = .1))
+  path <- simulate(promoted, duty)
+  after <- final_result(path)
+  expect_identical(after@tariff_state$ownerPost, c("A", "A", "A", "C"))
+  expect_false(after@tariff_state$subsetPost[4L])
+  expect_true(is.na(calcPrices(path)["d", 3]))
+  expect_true(all(antitrust::checkTransition(path)$status == "pass"))
+  expect_equal(antitrust::market_at(path, 1)@observed$ownerPre, c("A", "A", "A", "C"))
+  expect_null(after@diagnostics$history_prefix)
+  expect_error(as_trade_fit(original, tariffPre = .1, cost_basis = "effective",
+                            margin_basis = "net_revenue"), "retention")
+})
+
+test_that("A: rebasing preserves physical costs and duties while a later saving compounds once", {
+  fit <- .path_fit()
+  tax <- counterfactual(duty = c(a = .1, b = .2, c = .15, d = 0), costs = c(a = -.1))
+  path <- simulate(fit, tax, return_path = TRUE)
+  second <- counterfactual(costs = c(a = -.05))
+  standalone <- antitrust::market_at(path, 1)
+  continued <- final_result(simulate(path, second))
+  expected <- unname(calcMC(fit)) * c(.9 * .95, 1, 1, 1)
+  expect_equal(unname(calcMC(continued, pre = FALSE)), expected)
+  direct <- simulate(standalone, second)
+  expect_equal(unname(calcMC(direct, pre = FALSE)), expected)
+  expect_equal(calcPrices(direct, pre = FALSE), calcPrices(continued, pre = FALSE))
+  expect_equal(standalone@tariff_state$tariffPre, final_result(path)@tariff_state$tariffPost)
+  expect_true(all(antitrust::checkTransition(path)$status == "pass"))
+  expect_error(simulate(fit, tariffPost = .1, return_path = TRUE), "Counterfactual")
+})
+
+test_that("A: the entry tariff default applies to the entrant alone and survives resumption", {
+  fit <- .path_fit(entrant_tariff = .17)
+  path <- simulate(fit, counterfactual(entry = antitrust::entrant("e", 1, .9, 2)),
+                   return_path = TRUE)
+  expect_equal(unname(final_result(path)@tariff_state$tariffPost), c(rep(0, 4), .17))
+  expect_true(all(antitrust::checkTransition(path)$status == "pass"))
+  more <- simulate(path, counterfactual(entry = antitrust::entrant("f", 1, .9, 2)))
+  expect_true(all(antitrust::checkTransition(more, 2)$status == "pass"))
+})
+
+test_that("A: pre versus post promotion cannot silently undo a core role change", {
+  base <- coordination::core_fringe(c(2, 2.25, 2.5), c(.2, .15, .1),
+    ownerPre = LETTERS[1:3], corePre = "A", alpha = 1.5, labels = letters[1:3],
+    insideSize = 100)
+  result <- simulate(base, counterfactual(core = "C"))
+  expect_error(as_trade_fit(result), "pre = TRUE or pre = FALSE")
+  before <- as_trade_fit(result, pre = TRUE)
+  after <- as_trade_fit(result, pre = FALSE)
+  expect_identical(before@tariff_state$corePre, "A")
+  expect_identical(after@tariff_state$corePre, "C")
+  expect_equal(as.numeric(calcPrices(after)), as.numeric(result@pricePost))
+  expect_error(simulate(after, counterfactual(core = 1L), return_path = TRUE), "firm IDs")
+})
+
+test_that("A: a silent change of the recorded owner can redirect a later named takeover", {
+  path <- simulate(.path_fit(), counterfactual(costs = c(a = -.1)), return_path = TRUE)
+  # Change only the identity used by the next policy proposal.
+  path@results[[1L]]@tariff_state$ownerPost[1:2] <- "other"
+  audit <- antitrust::checkTransition(path)
+  expect_true(any(audit$check == "reported_firm" & audit$status == "fail"))
+})
+
+test_that("A: a promotion cannot silently replace seller retention with zero duty", {
+  base <- coordination::core_fringe(c(2, 2.25, 2.5), c(.2, .15, .1),
+    ownerPre = LETTERS[1:3], corePre = "A", alpha = 1.5, labels = letters[1:3],
+    insideSize = 100, revenueRetentionPre = c(.6, .9, 1))
+  path <- simulate(base, counterfactual(core = "B"), return_path = TRUE)
+  expect_error(as_trade_fit(path), "retention")
+  expect_error(as_trade_fit(antitrust::market_at(path, 1)), "retention")
+  fit <- as_trade_fit(path, tariffPre = c(.4, .1, 0),
+                      cost_basis = "effective", margin_basis = "net_revenue")
+  expect_equal(unname(calcProducerSurplus(fit, pre = TRUE)),
+               unname(calcProducerSurplus(final_result(path), pre = FALSE)), tolerance = 1e-6)
+  updated <- simulate(fit, counterfactual(duty = c(0, .25, 0)))
+  expect_true(all(antitrust::checkTransition(updated)$status == "pass"))
+})

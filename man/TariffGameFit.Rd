@@ -32,7 +32,7 @@ standard output Logit second-score auctions and the four role games
 \S4method{simulate}{TariffGameFit}(object, tariffPost = NULL,
   quotaPost = NULL, ownerPost = NULL, leadersPost = NULL,
   corePost = NULL, mcDelta = NULL, subset = NULL,
-  priceStart = NULL, ...)
+  priceStart = NULL, return_path = FALSE, ...)
 
 \S4method{simulate_steps}{TariffGameFit}(object, last_result, steps, ...)
 
@@ -40,6 +40,9 @@ standard output Logit second-score auctions and the four role games
 }
 \arguments{
 \item{object}{A \code{TariffGameFit}.}
+\item{return_path}{Record a single structured proposal as a resumable path.
+Supported for output Logit Bertrand and its core-fringe extension.
+A promoted history automatically retains its preceding stages.}
 \item{tariffPost}{A scalar or product vector of finite consumer-price tariff
 fractions less than one, or a \code{Counterfactual}.}
 \item{quotaPost}{Unsupported for this initial tariff wrapper.}

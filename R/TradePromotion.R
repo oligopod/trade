@@ -108,6 +108,12 @@ setGeneric(
          "': ", source_error)
   }
 
+  # model_spec() already validates registration. The history route has
+  # one concrete source class and needs no full capability report.
+  if (identical(source_normalized$id, "logit::bertrand") &&
+      identical(class(object@model)[[1L]], "Logit") && identical(policy, "tariff"))
+    return(model_spec("logit", "bertrand", policy = policy))
+
   source_registry <- try(antitrust::supportedModels(), silent = TRUE)
   source_key <- paste(source_normalized$demand, source_normalized$conduct,
                       source_normalized$variant, sep = "::")
@@ -531,6 +537,24 @@ setMethod(
     .trade_route(object, policy, list(...), native = FALSE)
   }
 )
+
+#' @rdname as_trade_fit
+#' @export
+setMethod("as_trade_fit", "CounterfactualPath", function(object, policy = "tariff", ...) {
+  market <- antitrust::market_at(object, length(object@steps))
+  if (methods::is(market, "TariffGameFit"))
+    stop("This history already includes a policy game. Resume it with simulate().")
+  if (!identical(.normalize_trade_policy(policy), "tariff"))
+    stop("History promotion supports accounting tariffs only")
+  promoted <- as_trade_fit(market, policy, ...)
+  if (!methods::is(promoted, "TariffGameFit") || !.trade_history_supported(promoted))
+    stop("History promotion requires the accounting route for a supported Logit game")
+  source <- if (methods::is(market, "AntitrustFit")) market@model else market
+  if (any(abs(antitrust::getRetention(source, TRUE) - promoted@tariff_state$retentionPre) > 1e-12))
+    stop("History promotion must preserve retention. Supply matching baseline tariffs and bases.")
+  promoted@diagnostics$history_prefix <- object
+  promoted
+})
 
 #' @rdname as_trade_fit
 #' @export
