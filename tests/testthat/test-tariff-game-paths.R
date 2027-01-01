@@ -1,3 +1,6 @@
+# The accounting oracle is internal to antitrust. Only regression tests use it.
+check_transition <- getFromNamespace("checkTransition", "antitrust")
+
 # A permanent: each test names an economic/API failure missed by one-step
 # comparisons. The broader model/variant grid is explicitly extended tier.
 
@@ -423,7 +426,7 @@ test_that("A: promotion after an exit cannot revive the product or rename the me
   expect_identical(after@tariff_state$ownerPost, c("A", "A", "A", "C"))
   expect_false(after@tariff_state$subsetPost[4L])
   expect_true(is.na(calcPrices(path)["d", 3]))
-  expect_true(all(antitrust::checkTransition(path)$status == "pass"))
+  expect_true(all(check_transition(path)$status == "pass"))
   expect_equal(antitrust::market_at(path, 1)@observed$ownerPre, c("A", "A", "A", "C"))
   expect_null(after@diagnostics$history_prefix)
   expect_error(as_trade_fit(original, tariffPre = .1, cost_basis = "effective",
@@ -443,7 +446,7 @@ test_that("A: rebasing preserves physical costs and duties while a later saving 
   expect_equal(unname(calcMC(direct, pre = FALSE)), expected)
   expect_equal(calcPrices(direct, pre = FALSE), calcPrices(continued, pre = FALSE))
   expect_equal(standalone@tariff_state$tariffPre, final_result(path)@tariff_state$tariffPost)
-  expect_true(all(antitrust::checkTransition(path)$status == "pass"))
+  expect_true(all(check_transition(path)$status == "pass"))
   expect_error(simulate(fit, tariffPost = .1, return_path = TRUE), "Counterfactual")
 })
 
@@ -452,9 +455,9 @@ test_that("A: the entry tariff default applies to the entrant alone and survives
   path <- simulate(fit, counterfactual(entry = antitrust::entrant("e", 1, .9, 2)),
                    return_path = TRUE)
   expect_equal(unname(final_result(path)@tariff_state$tariffPost), c(rep(0, 4), .17))
-  expect_true(all(antitrust::checkTransition(path)$status == "pass"))
+  expect_true(all(check_transition(path)$status == "pass"))
   more <- simulate(path, counterfactual(entry = antitrust::entrant("f", 1, .9, 2)))
-  expect_true(all(antitrust::checkTransition(more, 2)$status == "pass"))
+  expect_true(all(check_transition(more, 2)$status == "pass"))
 })
 
 test_that("A: pre versus post promotion cannot silently undo a core role change", {
@@ -475,7 +478,7 @@ test_that("A: a silent change of the recorded owner can redirect a later named t
   path <- simulate(.path_fit(), counterfactual(costs = c(a = -.1)), return_path = TRUE)
   # Change only the identity used by the next policy proposal.
   path@results[[1L]]@tariff_state$ownerPost[1:2] <- "other"
-  audit <- antitrust::checkTransition(path)
+  audit <- check_transition(path)
   expect_true(any(audit$check == "reported_firm" & audit$status == "fail"))
 })
 
@@ -491,5 +494,5 @@ test_that("A: a promotion cannot silently replace seller retention with zero dut
   expect_equal(unname(calcProducerSurplus(fit, pre = TRUE)),
                unname(calcProducerSurplus(final_result(path), pre = FALSE)), tolerance = 1e-6)
   updated <- simulate(fit, counterfactual(duty = c(0, .25, 0)))
-  expect_true(all(antitrust::checkTransition(updated)$status == "pass"))
+  expect_true(all(check_transition(updated)$status == "pass"))
 })
