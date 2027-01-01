@@ -21,6 +21,9 @@
       c("Logit", "LogitNests", "LogitALM", "LogitNestsALM")) supported <- c(supported, "combine")
   state <- object
   for (step in cf@steps) {
+    if (!is.null(step@changes$core) && !is.character(step@changes$core) &&
+        .trade_history_supported(object))
+      stop("Supply core roles as explicit character firm IDs for tariff games")
     bad <- setdiff(names(step@changes), supported)
     if (length(bad)) {
       .trade_game_error("trade_tariff_unsupported_counterfactual",
@@ -78,7 +81,9 @@
   # Apply demand changes after entry, before solving with the new policy.
   environment <- new("CounterfactualStep",
     changes = changes[intersect(c("entry", "quality"), names(changes))])
-  model <- antitrust::advance_market(object@model, environment)
+  model <- if (.trade_game_is_core(object) && .trade_history_supported(object))
+    antitrust::restore_market(object@model, object@model) else
+    antitrust::advance_market(object@model, environment)
   state <- previous
   for (post in c("tariffPost", "retentionPost", "kappaPost", "cPost",
                  "ownerPost", "leadersPost", "corePost", "subsetPost")) {
@@ -194,9 +199,37 @@
   results
 }
 
-.trade_game_path <- function(object, cf) {
-  results <- .trade_game_steps(object, cf@steps)
-  if (length(cf@steps) == 1L) return(results[[1L]])
-  new("CounterfactualPath", initial = object@model,
-      steps = cf@steps, results = results, diagnostics = list(fit = object))
+.trade_history_supported <- function(object) {
+  model <- object@model
+  isTRUE(model@output) && (
+    (identical(class(model)[[1L]], "Logit") &&
+       is.null(object@source_fit@diagnostics$custom_economics)) ||
+    (identical(class(model)[[1L]], "CoreFringeLogit") &&
+       identical(model@conduct, "bertrand")))
 }
+
+.trade_game_path <- function(object, cf, results, prefix) {
+  path <- new("CounterfactualPath", initial = object@model,
+      steps = cf@steps, results = results, diagnostics = list(fit = object))
+  if (.trade_history_supported(object)) {
+    path <- antitrust::record_history(path, prefix)
+    path@diagnostics$history$entrant_retention <- 1 - object@tariff_state$entrant_tariff
+  }
+  path
+}
+
+#' @rdname as_trade_fit
+#' @export
+setMethod("restore_market", "TariffGameFit", function(object, result = NULL) {
+  if (!.trade_history_supported(object)) stop("Unsupported tariff game for history restoration")
+  if (is.null(result)) return(object)
+  state <- result@tariff_state
+  source <- if (.trade_game_native_fit(result)) result@model else result@source_fit
+  market <- antitrust::restore_market(source, result@model)
+  # Reuse the ordinary promotion contract to reset all scenario-specific
+  # accounting (including pre-entry quantities and cost shocks) together.
+  .trade_game_promote(market, "tariff",
+    list(tariffPre = state$tariffPost, cost_basis = "effective",
+         margin_basis = "net_revenue", entrant_tariff = state$entrant_tariff),
+    native = .trade_game_native_fit(result), spec = result@spec)
+})

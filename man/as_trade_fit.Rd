@@ -3,6 +3,8 @@
 \name{as_trade_fit}
 \alias{as_trade_fit}
 \alias{as_trade_fit,AntitrustFit-method}
+\alias{as_trade_fit,CounterfactualPath-method}
+\alias{restore_market,TariffGameFit-method}
 \alias{as_trade_fit,StructuralFit-method}
 \alias{as_trade_fit,StackelbergLogit-method}
 \alias{as_trade_fit,StackelbergCES-method}
@@ -20,7 +22,9 @@ as_trade_fit(object, policy = "tariff", ...)
 
 \S4method{as_trade_fit}{StackelbergCES}(object, policy = "tariff", ...)
 
-\S4method{as_trade_fit}{CoreFringeLogit}(object, policy = "tariff", ...)
+\S4method{as_trade_fit}{CoreFringeLogit}(object, policy = "tariff", pre = TRUE, ...)
+
+\S4method{as_trade_fit}{CounterfactualPath}(object, policy = "tariff", ...)
 
 \S4method{as_trade_fit}{CoreFringeCES}(object, policy = "tariff", ...)
 }
@@ -28,6 +32,8 @@ as_trade_fit(object, policy = "tariff", ...)
 \item{object}{A fitted \code{AntitrustFit}, a supported Stackelberg or core-fringe object, or a \code{StructuralFit} for the
 fallback error method.}
 
+\item{pre}{For a native output CoreFringeLogit Bertrand game, choose the fitted
+or realized state explicitly when the two equilibria differ.}
 \item{policy}{The registered trade policy family, currently \code{"tariff"}
 or \code{"quota"}.}
 
@@ -52,6 +58,12 @@ The original demand, costs and ownership are preserved without refitting
 or solving a new equilibrium.
 }
 \details{
+Use a recorded output Logit Bertrand or core-fringe path to promote its
+last equilibrium and preserve the prefix. The accounting route must
+preserve retention. Subsequent structured simulations return a path with
+global stage numbers. To discard history, promote a standalone market
+returned by \code{antitrust::market_at()} instead.
+
 Use \code{supportedModels()} to check the available routes. A tariff
 fit uses accounting by default where supported. Choose it to change
 ownership and tariffs together or to separate physical costs, seller

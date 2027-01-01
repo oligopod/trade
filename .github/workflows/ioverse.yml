@@ -33,6 +33,6 @@ jobs:
     with:
       # Test this coordinated API change before its dependencies reach R-universe.
       extras: >-
-        ${{ github.event_name == 'pull_request' && github.head_ref == 'feature/fitted-counterfactuals'
-            && 'any::MASS, any::numDeriv, any::BB, github::oligopod/antitrust@a15b3bae352ddf60e825860dcde61bd3efb47a49, github::oligopod/coordination@ade69b40a2a4f54ade6d075d8521c5b4a4600b7b'
+        ${{ github.event_name == 'pull_request' && github.head_ref == 'feature/market-history'
+            && 'any::MASS, any::numDeriv, any::BB, github::oligopod/antitrust@a7a99166d1661cbc0728ebbc4fbd8bd86fcbef3a, github::oligopod/coordination@b3d750f251638212801a062e1c2d82a621843fa4'
             || 'any::MASS, any::numDeriv, any::BB' }}

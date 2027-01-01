@@ -25,16 +25,19 @@ test_that("statutory duties preserve the shared proposal and legacy tariff posit
     duty <- c(Domestic = 0, Covered = .25, Subsidized = -.10)
     tariff <- tariff_rate(duty)
     proposal <- counterfactual(duty = duty, label = "Duty")
-    expect_identical(proposal, counterfactual(tariff = tariff, label = "Duty"))
-    expect_identical(proposal, counterfactual(NULL, NULL, NULL, NULL, tariff,
+    expect_identical(attr(proposal@steps[[1]], "requested_duty"), duty)
+    normalized <- proposal
+    attr(normalized@steps[[1]], "requested_duty") <- NULL
+    expect_identical(normalized, counterfactual(tariff = tariff, label = "Duty"))
+    expect_identical(normalized, counterfactual(NULL, NULL, NULL, NULL, tariff,
                                              label = "Duty"))
     expect_identical(proposal@steps[[1]]@changes, list(tariff = tariff))
 
     duty_matrix <- matrix(duty, nrow = 3, dimnames = list(names(duty), "Steel"))
     expect_identical(counterfactual(duty = duty_matrix)@steps[[1]]@changes$tariff,
                      duty_matrix / (1 + duty_matrix))
-    expect_identical(add_step(proposal, duty = duty),
-                     add_step(proposal, counterfactual(tariff = tariff)))
+    expect_identical(add_step(proposal, duty = duty)@steps[[2]]@changes,
+                     add_step(proposal, counterfactual(tariff = tariff))@steps[[2]]@changes)
 
     expect_error(counterfactual(tariff = 0, duty = .25), "either 'duty' or 'tariff'")
     expect_error(add_step(proposal, tariff = 0, duty = .25), "either 'duty' or 'tariff'")
