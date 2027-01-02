@@ -30,3 +30,18 @@ test_that("binding quotas use complementarity and tighter infeasible limits fail
     bad <- checkEquilibrium(result)
     expect_true(any(bad$check == "capacity" & bad$status == "fail"))
 })
+
+test_that("a binding quota enters the sibling product pricing decision", {
+    fit <- calibrate("logit", "bertrand", policy = "quota",
+        prices = c(2, 2.2, 2.5), quantities = c(35, 25, 20),
+        margins = c(.4, .35, .3), owner = c("A", "A", "C"))
+    result <- simulate(fit, quotaPost = c(.7, Inf, Inf))
+    q <- unname(calcQuantities(result, FALSE))
+    expect_equal(q[1], 24.5, tolerance = 1e-6)
+    # Inverse logit at fixed rival price and fixed sales of product one.
+    slope <- result@slopes$alpha
+    outside <- result@mktSize - sum(q[1:2])
+    derivative <- result@pricePost[2] - result@mcPost[2] +
+        (1 + sum(q[1:2]) / outside) / slope
+    expect_lt(abs(derivative), 1e-6)
+})
