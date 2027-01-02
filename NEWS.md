@@ -1,3 +1,7 @@
+# trade 0.9.1.9025
+
+- Require portfolio pricing that accounts for a binding quota on a sibling product.
+
 # trade 0.9.1.9023
 
 - Models now match named exit masks and policy changes to fitted labels.
