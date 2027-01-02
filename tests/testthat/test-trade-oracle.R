@@ -63,8 +63,8 @@ test_that("master quota Logit oracle is stable", {
 
   expect_s4_class(result, "QuotaLogit")
   expect_equal(unname(result@pricePost),
-    c(.0441374437401975, .0329034000037767, .0411964685156242,
-      .0398964685841351, .0431946226188822, .0541946256671267),
+    c(.0441374436990296, .0329033999343338, .0411964685769699,
+      .0398964685769699, .0431946243567923, .0541946243567407),
     tolerance = 1e-8
   )
   expect_equal(unname(result@mcPre),
@@ -72,6 +72,11 @@ test_that("master quota Logit oracle is stable", {
       .0175167564869581, .0214606851442789, .0309664375875976),
     tolerance = 1e-8
   )
+  # Equal proportional cuts imply equal price increases under flat logit.
+  binding <- which(is.finite(x$quota))
+  expect_equal(unname(calcQuantities(result, FALSE)[binding]),
+               x$quantities[binding] * x$quota[binding], tolerance = 1e-8)
+  expect_lt(abs(diff((result@pricePost - x$prices)[binding])), 1e-9)
   # The quota leaves marginal cost unchanged. Every post margin follows
   # from the solved price, including for the two binding products.
   expect_equal(unname(calcMargins(result, pre = FALSE)),
